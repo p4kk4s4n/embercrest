@@ -255,7 +255,7 @@ BoneTransform ChibiRigLibrary::SampleKeyframePose(ChibiAnimState state, float t,
 }
 
 void ChibiRigState::EvaluatePose(Vector3 worldPos, float globalTime, float bladeBaseY, float bladeTipY) {
-    const float sy  = ClampF(squashSpring_.value, 0.72f, 1.32f);
+    const float sy  = ClampF(squashSpring.value, 0.72f, 1.32f);
     const float sxz = 1.0f / std::sqrt(sy);
     const float blend = SmoothStep(0.0f, 1.0f, blendAlpha);
 

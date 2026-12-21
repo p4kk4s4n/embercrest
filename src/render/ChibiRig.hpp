@@ -146,10 +146,10 @@ public:
                  int beaconKind,
                  float globalTime) const;
 
-private:
     static BoneTransform SampleKeyframePose(ChibiAnimState state, float t, float speedNorm,
                                             float globalTime, float capeLag, BoneId bone);
 
+private:
     bool ready_ = false;
 
     // Shared 1:2 Chibi Body & 3D Expressive Face Meshes
