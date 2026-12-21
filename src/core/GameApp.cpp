@@ -7,6 +7,8 @@
 
 namespace ec {
 
+inline Vector3 ToVec3(PartyVec3 v) { return {v.x, v.y, v.z}; }
+
 float GameApp::SampleMeadowHeight(float x, float z) const {
     return world_.SampleHeight(x, z);
 }
@@ -406,7 +408,7 @@ void GameApp::UpdateExploration(float dt) {
     if (cIn.lightAttackPressed || cIn.heavyAttackPressed) {
         audio_.PlaySfx(SfxKind::SwordSlash, 0.06f);
         std::string pToast;
-        if (mounts_.DamageChainPylons(party_.Slots()[0].pos, 5.2f, cIn.heavyAttackPressed ? 55.0f : 32.0f, pToast)) {
+        if (mounts_.DamageChainPylons(ToVec3(party_.Slots()[0].pos), 5.2f, cIn.heavyAttackPressed ? 55.0f : 32.0f, pToast)) {
             audio_.PlaySfx(SfxKind::ParryPing, 0.08f);
             if (!pToast.empty()) ShowToast(pToast, 4.5f);
         }
@@ -431,7 +433,7 @@ void GameApp::UpdateExploration(float dt) {
     }
 
     // Adaptive 3-layer music & diegetic village proximity cues
-    bool nearCombat = false, nearBoss = (combat_.GetActiveBoss(leader.pos, 95.0f) != nullptr);
+    bool nearCombat = false, nearBoss = (combat_.GetActiveBoss(ToVec3(leader.pos), 95.0f) != nullptr);
     for (const auto& r : combat_.Raiders()) {
         if (r.state != EnemyState::Dead && Dist2D(leader.pos.x, leader.pos.z, r.pos.x, r.pos.z) < 38.0f) {
             nearCombat = true;
@@ -439,18 +441,18 @@ void GameApp::UpdateExploration(float dt) {
         }
     }
     const bool nearForge = (Dist2D(leader.pos.x, leader.pos.z, camps_.StrongholdForgePos().x, camps_.StrongholdForgePos().z) < 42.0f);
-    const bool nearHerb = (npcs_.FindNearestInteractable(leader.pos, 26.0f) != nullptr &&
-                           npcs_.FindNearestInteractable(leader.pos, 26.0f)->archetype == NpcArchetype::MeadowHerbalist);
+    const bool nearHerb = (npcs_.FindNearestInteractable(ToVec3(leader.pos), 26.0f) != nullptr &&
+                           npcs_.FindNearestInteractable(ToVec3(leader.pos), 26.0f)->archetype == NpcArchetype::MeadowHerbalist);
     MusicLayer targetLayer = (manualLayerOverride_ >= 0) ? static_cast<MusicLayer>(manualLayerOverride_)
                            : (nearBoss ? MusicLayer::Boss : (nearCombat ? MusicLayer::Combat : MusicLayer::Exploration));
     audio_.Update(targetLayer, dt, nearForge, nearHerb);
     // Update nearby chibi quest-giving NPC idle poses & facing
-    npcs_.Update(leader.pos, globalTime_, dt);
+    npcs_.Update(ToVec3(leader.pos), globalTime_, dt);
     // Stream terrain chunks & instanced foliage
-    world_.UpdateStreaming(leader.pos, pipeline_.Quality().chunkRadius, pipeline_.Quality().maxTreesPerChunk);
+    world_.UpdateStreaming(ToVec3(leader.pos), pipeline_.Quality().chunkRadius, pipeline_.Quality().maxTreesPerChunk);
 
     // Check village discoveries & camp clears (with Vengeance Clue Relic & Quest hooks!)
-    if (const std::string discovered = settlements_.UpdateDiscovery(leader.pos); !discovered.empty()) {
+    if (const std::string discovered = settlements_.UpdateDiscovery(ToVec3(leader.pos)); !discovered.empty()) {
         ShowToast("DISCOVERED: " + discovered, 3.6f);
     }
     if (const std::string cleared = combat_.UpdateCampClears(camps_.CampsMutable(), party_); !cleared.empty()) {
@@ -504,8 +506,8 @@ void GameApp::UpdateExploration(float dt) {
     }
 
     std::vector<ColliderAABB> nearBoxes = camBoxes_;
-    settlements_.GatherNearbyColliders(leader.pos, 48.0f, nearBoxes);
-    camps_.GatherNearbyColliders(leader.pos, 48.0f, nearBoxes);
+    settlements_.GatherNearbyColliders(ToVec3(leader.pos), 48.0f, nearBoxes);
+    camps_.GatherNearbyColliders(ToVec3(leader.pos), 48.0f, nearBoxes);
     cameraRig_.Update({leader.pos.x, leader.pos.y, leader.pos.z}, heightFn, camSpheres_, nearBoxes, dt);
 }
 
@@ -518,7 +520,7 @@ void GameApp::RenderScenePass(RenderPass pass) {
     }
 
     const PartyMemberSlot& leader = party_.Slots()[0];
-    const Vector3 focusPos = (mode_ == GameMode::PrologueCampfire) ? campfirePos_ : leader.pos;
+    const Vector3 focusPos = (mode_ == GameMode::PrologueCampfire) ? campfirePos_ : ToVec3(leader.pos);
 
     // Phase 4: Streamed 4 km x 4 km terrain chunks, river, bridges & GPU-instanced trees
     world_.Render(pass, pipeline_, focusPos, globalTime_);
@@ -633,7 +635,7 @@ void GameApp::ApplyHudActions(const HudActions& act) {
         }
         if (xp > 0) {
             party_.SlotsMutable()[0].hp = party_.Slots()[0].maxHp;
-            combat_.PushPopup(party_.Slots()[0].pos, "+" + std::to_string(xp) + " XP", GOLD, true);
+            combat_.PushPopup(ToVec3(party_.Slots()[0].pos), "+" + std::to_string(xp) + " XP", GOLD, true);
             audio_.PlaySfx(SfxKind::QuestFanfare);
         }
         story_.SyncNpcBeacons(npcs_);
@@ -646,7 +648,7 @@ void GameApp::ApplyHudActions(const HudActions& act) {
     if (act.diagHeroBark) TriggerHeroBark(static_cast<HeroBarkTrigger>(smokeRng_.RangeInt(0, static_cast<int>(HeroBarkTrigger::Count) - 1)), true);
     if (act.diagEnemyBark) {
         const std::string line = dialogue_.GenerateEnemyBark(AshfangTier::WarlordMalakor, EnemyBarkTrigger::MalakorPhase2);
-        dialogue_.PushWorldBark("Ashfang Raider", line, party_.Slots()[0].pos, VoiceRegisterKind::Enemy, false, 3.6f);
+        dialogue_.PushWorldBark("Ashfang Raider", line, ToVec3(party_.Slots()[0].pos), VoiceRegisterKind::Enemy, false, 3.6f);
         audio_.PlayVoiceCadence(VoiceRegisterKind::Enemy, line);
     }
     if (act.diagRollQuest && !settlements_.Settlements().empty()) {
@@ -755,11 +757,11 @@ void GameApp::UpdateDrawFrame() {
         std::string tameMsg;
         if (mounts_.IsMounted()) {
             mounts_.Dismount();
-        } else if (mounts_.TryTameFreedDrake(party_.Slots()[0].pos, tameMsg)) {
+        } else if (mounts_.TryTameFreedDrake(ToVec3(party_.Slots()[0].pos), tameMsg)) {
             ShowToast(tameMsg, 5.0f);
             audio_.PlaySfx(SfxKind::QuestFanfare);
             TriggerHeroBark(HeroBarkTrigger::DrakeLaunch, true);
-        } else if (const NpcUnit* near = npcs_.FindNearestInteractable(party_.Slots()[0].pos, 5.5f)) {
+        } else if (const NpcUnit* near = npcs_.FindNearestInteractable(ToVec3(party_.Slots()[0].pos), 5.5f)) {
             dialogueNpcId_ = near->id;
             const std::string greet = dialogue_.GenerateNpcGreeting(near->archetype, "this village");
             audio_.PlayVoiceCadence(VoiceRegisterKind::Npc, greet);
@@ -767,7 +769,7 @@ void GameApp::UpdateDrawFrame() {
         }
     }
     if (IsKeyPressed(KEY_H) && mode_ == GameMode::Exploring && !settingsOpen_ && !skillMenuOpen_ && !worldMapOpen_ && !journalOpen_ && dialogueNpcId_ < 0) {
-        if (mounts_.ToggleHorse(party_.Slots()[0].pos, party_.Slots()[0].yaw)) {
+        if (mounts_.ToggleHorse(ToVec3(party_.Slots()[0].pos), party_.Slots()[0].yaw)) {
             TriggerHeroBark(HeroBarkTrigger::HorseMountRelief, true);
             audio_.PlaySfx(SfxKind::HorseHoof);
         } else if (!mounts_.HorseUnlocked()) {
@@ -775,7 +777,7 @@ void GameApp::UpdateDrawFrame() {
         }
     }
     if (IsKeyPressed(KEY_G) && mode_ == GameMode::Exploring && !settingsOpen_ && !skillMenuOpen_ && !worldMapOpen_ && !journalOpen_ && dialogueNpcId_ < 0) {
-        if (mounts_.ToggleSkyDrake(party_.Slots()[0].pos, party_.Slots()[0].yaw)) {
+        if (mounts_.ToggleSkyDrake(ToVec3(party_.Slots()[0].pos), party_.Slots()[0].yaw)) {
             TriggerHeroBark(HeroBarkTrigger::DrakeLaunch, true);
             audio_.PlaySfx(SfxKind::DragonWing);
         } else if (!mounts_.DrakeUnlocked()) {
@@ -955,7 +957,7 @@ void GameApp::UpdateDrawFrame() {
         const PartyMemberSlot& l = party_.Slots()[0];
         const Vector3 shPos{STRONGHOLD_WORLD_X, 18.0f, STRONGHOLD_WORLD_Z};
         const float distStronghold = Dist2D(l.pos.x, l.pos.z, shPos.x, shPos.z);
-        const NpcUnit* nearNpc = npcs_.FindNearestInteractable(l.pos, 5.5f);
+        const NpcUnit* nearNpc = npcs_.FindNearestInteractable(ToVec3(l.pos), 5.5f);
         const HudSettingsState hs{
             settingsOpen_, skillMenuOpen_, worldMapOpen_, journalOpen_, diagPanelOpen_, subtitlesEnabled_, dialogueNpcId_,
             fxaaEnabled_, bloomEnabled_, outlinesEnabled_,
@@ -1006,7 +1008,7 @@ void GameApp::TriggerHeroBark(HeroBarkTrigger trig, bool force) {
     const auto& l = party_.Slots()[0];
     const auto& w = GetWeaponDef(combat_.HeroStates()[0].weaponId);
     const std::string line = dialogue_.GenerateHeroBark(trig, w.shortName);
-    dialogue_.PushWorldBark(GetHeroClassDef(l.classId).name, line, l.pos, VoiceRegisterKind::Hero, true, 3.6f);
+    dialogue_.PushWorldBark(GetHeroClassDef(l.classId).name, line, ToVec3(l.pos), VoiceRegisterKind::Hero, true, 3.6f);
     audio_.PlayVoiceCadence(VoiceRegisterKind::Hero, line);
 }
 
@@ -1019,7 +1021,7 @@ void GameApp::PerformQuickSave() {
     snap.level = l.level;
     snap.xp = hs.xp;
     snap.skillPoints = hs.skillPoints;
-    snap.playerPos = l.pos;
+    snap.playerPos = ToVec3(l.pos);
     snap.equippedWeaponId = static_cast<int>(hs.weaponId);
     snap.gold = story_.Gold();
     snap.blueprints = story_.WeaponBlueprints();

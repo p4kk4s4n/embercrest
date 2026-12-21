@@ -8,6 +8,8 @@
 
 namespace ec {
 
+inline Vector3 ToVec3(PartyVec3 v) { return {v.x, v.y, v.z}; }
+
 bool HudRenderer::DrawFantasyButton(Rectangle rect, const char* label, Color bg, Color hover,
                                     Color border, int fontSize) {
     const bool over = CheckCollisionPointRec(GetMousePosition(), rect);
@@ -329,7 +331,7 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
     DrawText(distTxt, static_cast<int>(sw * 0.5f - dtw * 0.5f), 53, 12, GOLD);
 
     // Boss HP / Posture Bar when fighting Warlord Malakor
-    if (const EnemyUnit* boss = combat.GetActiveBoss(leader.pos)) {
+    if (const EnemyUnit* boss = combat.GetActiveBoss(ToVec3(leader.pos))) {
         const float bw = 460.0f;
         const float bx = (static_cast<float>(sw) - bw) * 0.5f;
         DrawRectangleRounded({bx - 12.0f, 78.0f, bw + 24.0f, 54.0f}, 0.16f, 6, {24, 14, 22, 232});

@@ -5,6 +5,8 @@
 
 namespace ec {
 
+inline Vector3 ToVec3(PartyVec3 v) { return {v.x, v.y, v.z}; }
+
 void CombatSystem::InitForParty(const PartySession& party) {
     for (int i = 0; i < 4; ++i) {
         auto& hs = heroStates_[static_cast<size_t>(i)];
@@ -179,7 +181,7 @@ void CombatSystem::ApplyDamageToEnemy(PartySession& party, int attackerSlot, Ene
     const WeaponDef& w = GetWeaponDef(hs.weaponId);
 
     // Ironhide Shield-Brute frontal tower shield mitigation!
-    if (!isRiposte && EnemyAI::CheckShieldBruteBlock(r, attacker.pos, isHeavy, isSpell)) {
+    if (!isRiposte && EnemyAI::CheckShieldBruteBlock(r, ToVec3(attacker.pos), isHeavy, isSpell)) {
         const float chipDmg = dmg * 0.15f;
         r.hp -= chipDmg;
         r.posture -= postureDmg * 0.25f;
@@ -570,7 +572,7 @@ void CombatSystem::RunAICompanionCombat(PartySession& party, int slotIdx, ChibiR
 }
 
 void CombatSystem::UpdateEnemies(PartySession& party, const std::function<float(float, float)>& heightFn, float globalTime, float dt) {
-    const Vector3 p0 = party.Slots()[0].pos;
+    const Vector3 p0 = ToVec3(party.Slots()[0].pos);
 
     EnemyAiCallbacks cb;
     cb.onMeleeHitHero = [this, &party](EnemyUnit& atk, int slot, float dmg, bool unblk) {
@@ -618,7 +620,7 @@ void CombatSystem::UpdateEnemies(PartySession& party, const std::function<float(
         if (r.tauntedBySlot >= 0 && party.Slots()[static_cast<size_t>(r.tauntedBySlot)].mode != PartySlotMode::Open) {
             tgtSlot = r.tauntedBySlot;
         }
-        const Vector3 tgtPos = party.Slots()[static_cast<size_t>(tgtSlot)].pos;
+        const Vector3 tgtPos = ToVec3(party.Slots()[static_cast<size_t>(tgtSlot)].pos);
         EnemyAI::UpdateEnemy(r, raiders_, tgtSlot, tgtPos, distPlayer < 65.0f, heightFn, cb, globalTime, dt);
     }
 }

@@ -26,7 +26,8 @@ struct HermiteStripVertex {
 // Smooth cubic Hermite-interpolated 3D glowing weapon slash ribbon trail
 class RibbonTrail {
 public:
-    explicit RibbonTrail(size_t maxSamples = 20) : maxSamples_(maxSamples) {}
+    RibbonTrail() = default;
+    explicit RibbonTrail(size_t maxSamples) : maxSamples_(maxSamples) {}
 
     void Emit(Vector3 tip, Vector3 base, Color coreColor, Color edgeColor, float lifetime = 0.24f);
     void Update(float dt);
@@ -42,7 +43,7 @@ public:
 private:
     static Vector3 EvalHermite(Vector3 p0, Vector3 m0, Vector3 p1, Vector3 m1, float t);
 
-    size_t maxSamples_;
+    size_t maxSamples_ = 20;
     std::deque<RibbonSample> samples_;
 };
 
