@@ -1,0 +1,22 @@
+# Build outputs
+build/
+build-web/
+dist-web/
+out/
+
+# IDE & compiler artifacts
+.vs/
+.vscode/
+*.user
+*.pdb
+*.ilk
+*.obj
+*.o
+*.exe
+
+# Local runtime save data
+embercrest_save.cfg
+
+# OS metadata
+.DS_Store
+Thumbs.db

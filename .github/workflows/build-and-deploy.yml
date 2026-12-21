@@ -1,0 +1,128 @@
+name: Build & Deploy Embercrest
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "embercrest-pages"
+  cancel-in-progress: false
+
+jobs:
+  windows-release:
+    name: Windows x64 Release (embercrest.exe + CTest)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build
+
+      - name: Build & run reference audio analyzer (if assets_dev present)
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target embercrest_audio_analyzer --parallel
+          if ((Test-Path "assets_dev/audio_reference.wav") -or (Test-Path "assets_dev/audio_reference.mp3") -or (Test-Path "assets_dev/audio_reference.ogg")) {
+            .\build\Release\embercrest_audio_analyzer.exe
+          } else {
+            Write-Host "No assets_dev/audio_reference.* found; retaining checked-in src/audio/AudioProfile.hpp."
+          }
+
+      - name: Build Release (embercrest.exe + tests)
+        run: cmake --build build --config Release --parallel
+
+      - name: Run CTest verification suites
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload embercrest-windows-x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: embercrest-windows-x64
+          path: |
+            build/Release/embercrest.exe
+            README.md
+          if-no-files-found: error
+
+  linux-release:
+    name: Linux x64 Release (-Wall -Wextra -Wpedantic + CTest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install raylib system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build \
+            libasound2-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev \
+            libwayland-dev libxkbcommon-dev
+
+      - name: Configure & build Release
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Run CTest verification suites
+        run: ctest --test-dir build --output-on-failure
+
+  web-webgl2:
+    name: WebAssembly / WebGL2 (Emscripten)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.74'
+
+      - name: Configure & build WebGL2
+        run: |
+          emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web --parallel
+
+      - name: Stage dist-web bundle
+        run: |
+          mkdir -p dist-web
+          cp build-web/embercrest.html dist-web/index.html
+          cp build-web/embercrest.js dist-web/
+          cp build-web/embercrest.wasm dist-web/
+          if [ -f build-web/embercrest.data ]; then cp build-web/embercrest.data dist-web/; fi
+
+      - name: Upload embercrest-web-webgl2 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: embercrest-web-webgl2
+          path: dist-web/
+          if-no-files-found: error
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web/
+
+  deploy-pages:
+    name: Deploy WebGL2 Build to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: web-webgl2
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
