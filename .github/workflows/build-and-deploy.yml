@@ -71,7 +71,7 @@ jobs:
       - name: Configure & build Release
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+          cmake --build build --parallel -- -k 0
 
       - name: Run CTest verification suites
         run: ctest --test-dir build --output-on-failure
@@ -91,7 +91,7 @@ jobs:
       - name: Configure & build WebGL2
         run: |
           emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-web --parallel
+          cmake --build build-web --parallel -- -k
 
       - name: Stage dist-web bundle
         run: |

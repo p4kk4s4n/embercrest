@@ -37,49 +37,84 @@ void VengeanceStoryManager::Init() {
     };
 
     // 7 Structured Quests (5 core objective loops + 2 triangulation milestone quests)
-    quests_ = {
-        {0, "Clear Nearby Raider Ambush",
-         "Clear 1 Ashfang Outer Scout Camp terrorizing the roads near Oakhaven.",
-         "Oakhaven burned beneath the wolf banner. Drive off the scout camp nearby and recover whatever orders they carry!",
-         "May Oakhaven's embers guide us. This manifest proves the raiders are organized — seek out more clues!",
-         QuestObjectiveKind::ClearOuterCamp, NpcArchetype::VillageElder, true, 1, 0, 140, 55, 0, false, QuestStatus::Available},
-
-        {1, "Reclaim Stolen Forge Ingots",
-         "Defeat 2 Ironhide Shield-Brutes guarding stolen village iron.",
-         "Ashfang Shield-Brutes took our best iron! Bring heavy strikes or parries to crack their tower shields and bring back my ingots.",
-         "Ha! Good steel rings true! Take this Weapon Blueprint — stop by my forge anytime to temper your blade.",
-         QuestObjectiveKind::DefeatShieldBrute, NpcArchetype::StoutBlacksmith, false, 2, 0, 180, 85, 3, true, QuestStatus::Available},
-
-        {2, "Rescue Captive Villagers",
-         "Clear 1 Mid-Zone Palisade Outpost to free captive villagers.",
-         "Neighbors were dragged toward a timber palisade outpost! Clear the raiders and unlock their cage.",
-         "Thank the sunlit meadows, they're safe! One captive hid this scrap of marching orders inside her sleeve.",
-         QuestObjectiveKind::ClearMidPalisade, NpcArchetype::MeadowHerbalist, true, 1, 0, 210, 90, 4, false, QuestStatus::Available},
-
-        {3, "Intercept Cultist Courier",
-         "Defeat 1 Hex-Pyre Cultist carrying Ashfang battle dispatches.",
-         "My spyglass caught a crimson-robed cultist dashing along the ridge! Dodge their flame pillars and seize the march map.",
-         "Brilliant work! Let me mark the Ashfang camps on your realm map so none can hide from us.",
-         QuestObjectiveKind::DefeatCultistCourier, NpcArchetype::WayfinderScout, true, 1, 0, 220, 100, 5, false, QuestStatus::Available},
-
-        {4, "Bounty: Dread-Boar Captain",
-         "Defeat 1 Dread-Boar Outrider in the Stronghold perimeter war-camps.",
-         "The Guild places a royal bounty on the armored boar captain leading raids from the northern war-camps.",
-         "A legend of Sunspire Bastion! Here's your gold, a Blueprint, and the captain's war-horn sigil.",
-         QuestObjectiveKind::DefeatDreadBoarCaptain, NpcArchetype::TownGuildmaster, true, 1, 0, 280, 160, 6, true, QuestStatus::Available},
-
-        {5, "Break the Drake's Chains",
-         "Clear 1 Perimeter War-Camp to prepare the Highland Dragon Roost (Unlocks at 6 Clues).",
-         "The Ashfang pinned an Ember-Drake near the perimeter crags! Break their war-camp so the drake can answer our whistle.",
-         "The skies are opening! The roost is ready — in Phase 6 you shall ride the flame above the Stronghold itself!",
-         QuestObjectiveKind::BreakDrakesChains, NpcArchetype::SkyCragDragonKeeper, true, 1, 0, 320, 140, 7, false, QuestStatus::Locked},
-
-        {6, "Storm Ashfang Stronghold",
-         "Defeat Warlord Malakor inside the Ashfang Stronghold Inner Keep (Unlocks at 9 Clues).",
-         "All nine clues converge in the Oakhaven Vengeance Sigil! The outer gate seal shatters — bring justice to Warlord Malakor!",
-         "Oakhaven is avenged at last! Songs of your party shall echo from Willowbrook to Sky-Crag forever.",
-         QuestObjectiveKind::SlayWarlordMalakor, NpcArchetype::VillageElder, true, 1, 0, 800, 400, -1, true, QuestStatus::Locked}
+    auto addQuest = [&](int id,
+                        const char* title,
+                        const char* desc,
+                        const char* giverDlg,
+                        const char* turnInDlg,
+                        QuestObjectiveKind obj,
+                        NpcArchetype giver,
+                        bool isStory,
+                        int reqCount,
+                        int curCount,
+                        int xp,
+                        int gold,
+                        int clueIdx,
+                        bool blueprint,
+                        QuestStatus status) {
+        QuestState q;
+        q.id = id;
+        q.title = title;
+        q.description = desc;
+        q.giverDialogue = giverDlg;
+        q.turnInDialogue = turnInDlg;
+        q.objective = obj;
+        q.giverArchetype = giver;
+        q.isStoryQuest = isStory;
+        q.requiredCount = reqCount;
+        q.currentCount = curCount;
+        q.rewardXp = xp;
+        q.rewardGold = gold;
+        q.rewardClueIndex = clueIdx;
+        q.rewardBlueprint = blueprint;
+        q.isProcedural = false;
+        q.villageId = -1;
+        q.targetPos = {0.0f, 0.0f, 0.0f};
+        q.status = status;
+        quests_.push_back(std::move(q));
     };
+
+    addQuest(0, "Clear Nearby Raider Ambush",
+             "Clear 1 Ashfang Outer Scout Camp terrorizing the roads near Oakhaven.",
+             "Oakhaven burned beneath the wolf banner. Drive off the scout camp nearby and recover whatever orders they carry!",
+             "May Oakhaven's embers guide us. This manifest proves the raiders are organized — seek out more clues!",
+             QuestObjectiveKind::ClearOuterCamp, NpcArchetype::VillageElder, true, 1, 0, 140, 55, 0, false, QuestStatus::Available);
+
+    addQuest(1, "Reclaim Stolen Forge Ingots",
+             "Defeat 2 Ironhide Shield-Brutes guarding stolen village iron.",
+             "Ashfang Shield-Brutes took our best iron! Bring heavy strikes or parries to crack their tower shields and bring back my ingots.",
+             "Ha! Good steel rings true! Take this Weapon Blueprint — stop by my forge anytime to temper your blade.",
+             QuestObjectiveKind::DefeatShieldBrute, NpcArchetype::StoutBlacksmith, false, 2, 0, 180, 85, 3, true, QuestStatus::Available);
+
+    addQuest(2, "Rescue Captive Villagers",
+             "Clear 1 Mid-Zone Palisade Outpost to free captive villagers.",
+             "Neighbors were dragged toward a timber palisade outpost! Clear the raiders and unlock their cage.",
+             "Thank the sunlit meadows, they're safe! One captive hid this scrap of marching orders inside her sleeve.",
+             QuestObjectiveKind::ClearMidPalisade, NpcArchetype::MeadowHerbalist, true, 1, 0, 210, 90, 4, false, QuestStatus::Available);
+
+    addQuest(3, "Intercept Cultist Courier",
+             "Defeat 1 Hex-Pyre Cultist carrying Ashfang battle dispatches.",
+             "My spyglass caught a crimson-robed cultist dashing along the ridge! Dodge their flame pillars and seize the march map.",
+             "Brilliant work! Let me mark the Ashfang camps on your realm map so none can hide from us.",
+             QuestObjectiveKind::DefeatCultistCourier, NpcArchetype::WayfinderScout, true, 1, 0, 220, 100, 5, false, QuestStatus::Available);
+
+    addQuest(4, "Bounty: Dread-Boar Captain",
+             "Defeat 1 Dread-Boar Outrider in the Stronghold perimeter war-camps.",
+             "The Guild places a royal bounty on the armored boar captain leading raids from the northern war-camps.",
+             "A legend of Sunspire Bastion! Here's your gold, a Blueprint, and the captain's war-horn sigil.",
+             QuestObjectiveKind::DefeatDreadBoarCaptain, NpcArchetype::TownGuildmaster, true, 1, 0, 280, 160, 6, true, QuestStatus::Available);
+
+    addQuest(5, "Break the Drake's Chains",
+             "Clear 1 Perimeter War-Camp to prepare the Highland Dragon Roost (Unlocks at 6 Clues).",
+             "The Ashfang pinned an Ember-Drake near the perimeter crags! Break their war-camp so the drake can answer our whistle.",
+             "The skies are opening! The roost is ready — in Phase 6 you shall ride the flame above the Stronghold itself!",
+             QuestObjectiveKind::BreakDrakesChains, NpcArchetype::SkyCragDragonKeeper, true, 1, 0, 320, 140, 7, false, QuestStatus::Locked);
+
+    addQuest(6, "Storm Ashfang Stronghold",
+             "Defeat Warlord Malakor inside the Ashfang Stronghold Inner Keep (Unlocks at 9 Clues).",
+             "All nine clues converge in the Oakhaven Vengeance Sigil! The outer gate seal shatters — bring justice to Warlord Malakor!",
+             "Oakhaven is avenged at last! Songs of your party shall echo from Willowbrook to Sky-Crag forever.",
+             QuestObjectiveKind::SlayWarlordMalakor, NpcArchetype::VillageElder, true, 1, 0, 800, 400, -1, true, QuestStatus::Locked);
 }
 
 QuestState* VengeanceStoryManager::FindQuestById(int questId) {
