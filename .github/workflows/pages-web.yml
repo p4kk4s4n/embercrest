@@ -1,0 +1,54 @@
+name: Deploy WebGL2 to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-web:
+    name: Build & Deploy Emscripten WebGL2
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.74'
+
+      - name: Configure & Build WebGL2 (Release)
+        run: |
+          emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release -DPLATFORM=Web
+          cmake --build build-web --parallel
+
+      - name: Stage GitHub Pages bundle
+        run: |
+          mkdir -p dist-web
+          cp build-web/embercrest.html dist-web/index.html
+          cp build-web/embercrest.js dist-web/
+          cp build-web/embercrest.wasm dist-web/
+          if [ -f build-web/embercrest.data ]; then cp build-web/embercrest.data dist-web/; fi
+          touch dist-web/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

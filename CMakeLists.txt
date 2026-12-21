@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(embercrest VERSION 0.6.0 LANGUAGES CXX)
+project(embercrest VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -55,6 +55,7 @@ set(EMBERCREST_CORE_SOURCES
     src/world/SettlementBuilder.cpp
     src/world/CampBuilder.cpp
     src/ui/HudRenderer.cpp
+    src/ui/TouchController.cpp
 )
 
 add_library(embercrest_core STATIC ${EMBERCREST_CORE_SOURCES})

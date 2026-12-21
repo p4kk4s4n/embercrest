@@ -5,6 +5,10 @@
 #include <cstdlib>
 #include "core/MathUtils.hpp"
 
+#if defined(PLATFORM_WEB)
+#include <emscripten.h>
+#endif
+
 namespace ec {
 
 namespace {
@@ -310,6 +314,23 @@ bool SynthAudio::Init(const AudioCalibrationProfile& prof) {
 
     ready_ = true;
     return true;
+}
+
+void SynthAudio::EnsureUnlockedOnGesture() {
+#if defined(PLATFORM_WEB)
+    if (!ready_) {
+        Init(profile_);
+    }
+    EM_ASM({
+        try {
+            if (window.Module && window.Module.miniaudio && window.Module.miniaudio.devices) {
+                Object.values(window.Module.miniaudio.devices).forEach(function (d) {
+                    if (d && d.webaudio && d.webaudio.state === 'suspended') d.webaudio.resume();
+                });
+            }
+        } catch (e) {}
+    });
+#endif
 }
 
 void SynthAudio::Shutdown() {

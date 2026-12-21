@@ -1,0 +1,105 @@
+name: Release Cross-Platform Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            os_label: Windows-x64
+            archive: Embercrest-Windows-x64.zip
+          - runner: ubuntu-latest
+            os_label: Linux-x64
+            archive: Embercrest-Linux-x64.tar.gz
+          - runner: macos-latest
+            os_label: macOS-universal
+            archive: Embercrest-macOS-universal.zip
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux raylib dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build \
+            libasound2-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev \
+            libwayland-dev libxkbcommon-dev
+
+      - name: Configure & Build (Windows MSVC)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -B build
+          cmake --build build --config Release --target embercrest_audio_analyzer --parallel
+          if ((Test-Path "assets_dev/audio_reference.wav") -or (Test-Path "assets_dev/audio_reference.mp3") -or (Test-Path "assets_dev/audio_reference.ogg")) {
+            .\build\Release\embercrest_audio_analyzer.exe
+          }
+          cmake --build build --config Release --parallel
+          ctest --test-dir build -C Release --output-on-failure
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build/Release/embercrest.exe dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath ${{ matrix.archive }} -Force
+
+      - name: Configure & Build (Linux GCC)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+          mkdir -p dist
+          cp build/embercrest dist/
+          cp README.md dist/
+          tar -czf ${{ matrix.archive }} -C dist .
+
+      - name: Configure & Build (macOS Clang)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+          mkdir -p dist
+          cp build/embercrest dist/
+          cp README.md dist/
+          cd dist && zip -r ../${{ matrix.archive }} .
+
+      - name: Upload release archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os_label }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release archives
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

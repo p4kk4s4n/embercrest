@@ -18,6 +18,7 @@
 #include "render/RibbonTrail.hpp"
 #include "render/ShaderPipeline.hpp"
 #include "story/VengeanceStoryManager.hpp"
+#include "ui/TouchController.hpp"
 #include "world/CampBuilder.hpp"
 #include "world/SettlementBuilder.hpp"
 #include "world/WorldGen.hpp"
@@ -91,7 +92,7 @@ void TestTimedParryBlockCrimsonAndRiposte() {
 
 void TestSkillTreeThreeBranches() {
     ec::SkillTree tree;
-    int sp = 10;
+    int sp = 12; // Total cost of all 9 nodes = (1+1+2)*3 = 12 SP
     Check(tree.Unlock(0, sp) && tree.Unlock(1, sp) && tree.Unlock(2, sp), "Martial Mastery branch unlocks in order");
     Check(tree.Unlock(3, sp) && tree.Unlock(4, sp) && tree.Unlock(5, sp), "Arcane & Faith branch unlocks in order");
     Check(tree.Unlock(6, sp) && tree.Unlock(7, sp) && tree.Unlock(8, sp), "Rider & Beastbond branch unlocks in order");
@@ -240,6 +241,31 @@ void TestPhase5NpcsQuestsForgingPotionsAndTriangulation() {
     Check(story.EpilogueTriggered(), "Defeating Warlord Malakor triggers Oakhaven Avenged epilogue");
 }
 
+void TestPhase7TouchControllerMultiTouch() {
+    ec::TouchController tc;
+    tc.SetManualOverride(true);
+
+    // Frame 1: 3 simultaneous fingers: left thumb joystick, right camera drag, Parry tap
+    std::vector<ec::TouchPointSample> f1 = {
+        {1, {120.0f, 590.0f}},
+        {2, {680.0f, 340.0f}},
+        {3, {1280.0f - 196.0f, 720.0f - 82.0f}}
+    };
+    const auto o1 = tc.UpdateFromPoints(f1, 1280, 720, false, true, true, ec::FIXED_DT);
+    Check(tc.JoystickTouchId() == 1 && tc.CameraTouchId() == 2 && o1.parryTapPressed && o1.blockHeld,
+          "Phase7: Multi-touch independently tracks joystick, camera & parry tap");
+
+    // Frame 2: Move left thumb up + drag camera right + hold Parry -> block continues, parryTap clears
+    std::vector<ec::TouchPointSample> f2 = {
+        {1, {120.0f, 535.0f}},
+        {2, {720.0f, 340.0f}},
+        {3, {1280.0f - 196.0f, 720.0f - 82.0f}}
+    };
+    const auto o2 = tc.UpdateFromPoints(f2, 1280, 720, false, true, true, ec::FIXED_DT);
+    Check(o2.moveVec.y > 0.5f && std::fabs(o2.camDeltaYaw) > 0.05f && !o2.parryTapPressed && o2.blockHeld,
+          "Phase7: Simultaneous joystick forward, camera orbit & sustained block hold work");
+}
+
 } // namespace
 
 int main() {
@@ -250,8 +276,9 @@ int main() {
     TestPhase4OpenWorldVillagesAndStronghold();
     TestPhase4EnemyTiersShieldBruteAndBossPhase();
     TestPhase5NpcsQuestsForgingPotionsAndTriangulation();
+    TestPhase7TouchControllerMultiTouch();
 
-    std::cout << "\nPhase 5 Test Result: " << (g_failed == 0 ? "ALL PASSED" : "FAILURES DETECTED")
+    std::cout << "\nPhase 7 Test Result: " << (g_failed == 0 ? "ALL PASSED" : "FAILURES DETECTED")
               << " (" << g_failed << " failed)\n";
     return (g_failed == 0) ? 0 : 1;
 }

@@ -1,33 +1,16 @@
-# Embercrest: Vengeance of Oakhaven — Phase 6 of 7
+# Embercrest: Vengeance of Oakhaven (`v1.0.0`)
 
-**Phase 6** completes the core RPG loop with:
-- **Offline Reference Audio Analyzer CLI (`embercrest_audio_analyzer`)**: Decodes `assets_dev/audio_reference.{wav,mp3,ogg}` via raylib (zero FFmpeg/Python) to emit `src/audio/AudioProfile.hpp` (BPM, RMS energy split, 4-band FFT timbre, transient SFX envelopes, 3 vocal F0 registers).
-- **Procedural Dialogue, Situational Barks & Dynamic Quest Baseline (`ProceduralDialogue`)**: Witty hero quips, tier-scaled enemy callouts, NPC greetings, and modular procedural side quests with anti-repetition memory, floating speech bubbles, and subtitle ticker.
-- **Calibrated Adaptive PCM Audio (`SynthAudio`)**: 3-layer seamless music crossfade (*Exploration ↔ Combat ↔ Boss*), proximity village cues (Blacksmith anvil, Herbalist magic), calibrated SFX, and syllable-paced formant voice-blips.
-- **Chibi Mounts (`MountSystem`)**: Warhorse (**`H`**, road speed boost) & **Ember-Teal Sky-Drake (`G`)** freed by shattering **3 Beast-Stockade Chain Pylons** in Ashfang Stronghold, featuring **cubic-Bezier wing flapping, 3D aerial flight & Drakefire strafing**.
-- **Save/Load (`F5`/`F7`), Live Audio/Dialogue Diagnostics (`F6`), Mute (`F9`), Debug Unlock (`F10`)**, and mandatory **`embercrest_phase6_tests`** CTest suite.
+A standalone **C++20** 3rd-person 3D chibi-style fantasy Action-RPG with **zero commercial game engine** and **zero external runtime assets** (all 3D meshes, cel-PBR shaders, skeletal animations, UI, dialogue, and adaptive PCM audio/music are generated procedurally in C++).
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-phase contract, 20-byte `PlayerInputFrame`, canonical `BoneId`/`SocketId` enums, and dual-profile GLSL (`#version 330 core` / `#version 300 es`) rules.
+- **Play Live in Browser / Mobile (GitHub Pages):** `https://p4kk4s4n.github.io/embercrest/` *(Enable **Settings → Pages → Source: GitHub Actions** once on GitHub.)*
+- **Direct PC Downloads (GitHub Releases):** Download `Embercrest-Windows-x64.zip`, `Embercrest-Linux-x64.tar.gz`, or `Embercrest-macOS-universal.zip` from the repository **Releases** tab (built automatically whenever you push a `v*` tag such as `v1.0.0`).
+- **CI Artifact Download (every push to `main`):** Open **Actions → latest `CI Verify` run → Artifacts → `embercrest-windows-x64`** for `embercrest.exe`.
 
-Zero commercial game engine. Zero external asset files (`.fbx`, `.obj`, `.glb`, `.png`, `.wav`).
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the complete 7-phase contract, 20-byte `PlayerInputFrame`, canonical `BoneId`/`SocketId` enums, and dual-profile GLSL (`#version 330 core` / `#version 300 es`) rules.
 
-## Cloud Build via GitHub Actions (Zero Local Compiler Needed)
+---
 
-A ready-to-run workflow is included at [`.github/workflows/build-and-deploy.yml`](.github/workflows/build-and-deploy.yml) that automatically compiles:
-- **Windows x64 `embercrest.exe`** (plus runs `embercrest_audio_analyzer` if `assets_dev/audio_reference.*` is present and runs all CTest suites) → downloadable from **Actions → latest run → Artifacts → `embercrest-windows-x64`**.
-- **Linux x64 Release** (`-Wall -Wextra -Wpedantic` + CTest).
-- **WebAssembly / WebGL2** (`embercrest-web-webgl2` artifact + automatic **GitHub Pages** deployment on pushes to `main`).
-
-To trigger your first cloud build:
-```powershell
-git init -b main
-git add .
-git commit -m "Embercrest Phase 6"
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
-
-## Build & Run (Local Toolchain)
+## Local C++20 CMake Build
 
 **Desktop (Windows / Linux / macOS):**
 ```bash
@@ -39,32 +22,36 @@ ctest --test-dir build --output-on-failure
 
 **Web / Mobile Browser (Emscripten WebGL2 / GLSL 300 es):**
 ```bash
-emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release
+emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release -DPLATFORM=Web
 cmake --build build-web --parallel
 python3 -m http.server --directory build-web
 ```
 
-## Controls (Exploration & Combat)
+**Offline Reference Audio Analyzer CLI (optional):**
+```bash
+./build/embercrest_audio_analyzer assets_dev/audio_reference.mp3 src/audio/AudioProfile.hpp
+```
 
-| Action | Input |
-| :--- | :--- |
-| Rotate Class / Begin (Campfire) | `A`/`D`, `1`–`6`, Click Cards / `Enter` |
-| Move / Camera Orbit / Cursor Lock | `WASD`, `R-Drag` or `Z`/`X`, `Scroll`, `Tab` |
-| 3-Hit Light Combo / Riposte | `Left Click` |
-| Heavy Finisher | `R` or `Shift + Left Click` |
-| Drink Herbalist Healing Potion | `Q` |
-| Talk to Nearby NPC / Services | `E` |
-| Vengeance Journal & Clue Ledger | `J` |
-| Timed Parry (`0.18s` tap) / Block (hold) | `Right Click` |
-| Class Abilities | `1`, `2`, `3`, `4` |
-| Dodge-Roll (i-frames vs Crimson Slams) | `Shift` (or `Space` while Raiders active) |
-| Toggle 3 AI D&D Companions | `F2` |
-| Spawn / Toggle Ashfang Training Raiders | `F3` |
-| World Map & Fast Travel (Discovered Villages) | `M` |
-| Scout Ashfang Stronghold Outer Gate | `F4` |
-| Skill Tree & 9-Weapon Loadout | `K` |
-| Whistle Warhorse / Summon Sky-Drake | `H` / `G` (`Space` fly up, `Ctrl` land, `E` dismount) |
-| Quick Save / Quick Load | `F5` / `F7` |
-| Audio & Procedural Dialogue Diagnostics Panel | `F6` |
-| Mute All Audio / Debug Unlock-All | `F9` / `F10` |
-| Graphics Tier | `F1` (or **Settings** / `Esc`) |
+---
+
+## Controls — PC Keyboard/Mouse & Mobile Multi-Touch
+
+| Action | PC Keyboard / Mouse | Mobile / Tablet Touch (`F8` PC test) |
+| :--- | :--- | :--- |
+| Move / Steer Mount | `WASD` / Arrow Keys | Left-Thumb Virtual Joystick |
+| Orbit Camera | `R-Drag` / `Z` / `X` / `Scroll` | Drag Right Side of Screen (Double-tap: Lock) |
+| Light Combo / Riposte / Drakefire | `Left Click` | `ATK` (Large Bottom-Right Button) |
+| Heavy Finisher | `R` or `Shift + Left Click` | — |
+| Timed Parry (`0.18s` tap) / Block (hold) | `Right Click` | `PRY` (Tap = Parry, Hold = Block) |
+| Dodge-Roll / Jump / Dragon Ascend | `Shift` / `Space` | `DOD` / `UP` |
+| Dragon Descend / Hover-Land | `Left Ctrl` | `LND` (Visible while airborne) |
+| Class Abilities | `1`, `2`, `3`, `4` | Curved Spell Buttons `1–4` |
+| Herbalist Healing Potion | `Q` | `Q` Flask Button (live charges) |
+| Talk / Tame / Dismount | `E` | `E` (pulses gold when near target) |
+| Whistle Warhorse / Summon Sky-Drake | `H` / `G` | `H` / `G` Mount Buttons |
+| World Map / Journal / Skills | `M` / `J` / `K` | Top-Bar `M` / `J` / `K` Icons |
+| Toggle Touch HUD / Fullscreen / Mute | `F8` / `FS` / `F9` | Top-Bar `FS` / `SND` Icons |
+| Quick Save / Load | `F5` / `F7` | Browser `localStorage` auto-save |
+| Audio & Dialogue Diagnostics | `F6` | — |
+| AI D&D Party / Training Raiders / Debug Unlock | `F2` / `F3` / `F10` | Settings Menu |
+| Graphics Tier (`DesktopHigh` / `MobileWebBalanced`) | `F1` / **Settings** (`Esc`) | Auto-selected on Mobile/Web |

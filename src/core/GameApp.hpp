@@ -22,6 +22,7 @@
 #include "story/ProceduralDialogue.hpp"
 #include "story/VengeanceStoryManager.hpp"
 #include "ui/HudRenderer.hpp"
+#include "ui/TouchController.hpp"
 #include "world/CampBuilder.hpp"
 #include "world/SettlementBuilder.hpp"
 #include "world/WorldGen.hpp"
@@ -130,6 +131,8 @@ private:
     SynthAudio audio_;
     ProceduralDialogueEngine dialogue_;
     MountSystem mounts_;
+    TouchController touchCtrl_;
+    TouchFrameOutput lastTouchOut_{};
 
     void PerformQuickSave();
     void PerformQuickLoad();

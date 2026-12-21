@@ -327,12 +327,19 @@ void GameApp::UpdateExploration(float dt) {
     if (IsKeyDown(KEY_X)) dYaw -= dt * 2.1f;
     cameraRig_.AddOrbitInput(dYaw, dPitch, -GetMouseWheelMove() * 0.9f);
 
-    // Gather camera-relative PlayerInputFrame for Slot 0
-    float fwdIn = 0.0f, rightIn = 0.0f;
+    // Gather camera-relative PlayerInputFrame for Slot 0 (merging Multi-Touch Virtual Controller!)
+    float fwdIn = lastTouchOut_.moveVec.y;
+    float rightIn = lastTouchOut_.moveVec.x;
     if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))    fwdIn += 1.0f;
     if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))  fwdIn -= 1.0f;
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) rightIn += 1.0f;
     if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  rightIn -= 1.0f;
+    fwdIn = ClampF(fwdIn, -1.0f, 1.0f);
+    rightIn = ClampF(rightIn, -1.0f, 1.0f);
+
+    if (std::fabs(lastTouchOut_.camDeltaYaw) > 1e-4f || std::fabs(lastTouchOut_.camDeltaPitch) > 1e-4f) {
+        cameraRig_.AddOrbitInput(lastTouchOut_.camDeltaYaw, lastTouchOut_.camDeltaPitch, 0.0f);
+    }
 
     const float camYaw = cameraRig_.Yaw();
     const Vector3 fwd   = {std::sin(camYaw), 0.0f, std::cos(camYaw)};
@@ -347,22 +354,25 @@ void GameApp::UpdateExploration(float dt) {
     localIn.aimYawDeg10   = PlayerInputFrame::QuantizeAngleDeg10(camYaw);
     localIn.aimPitchDeg10 = PlayerInputFrame::QuantizeAngleDeg10(cameraRig_.Pitch());
     const bool shiftDown = IsKeyDown(KEY_LEFT_SHIFT);
-    if (IsKeyPressed(KEY_LEFT_SHIFT) || (combat_.RaidersActive() && IsKeyPressed(KEY_SPACE))) {
+    if (IsKeyPressed(KEY_LEFT_SHIFT) || lastTouchOut_.dodgeOrAscendPressed || (combat_.RaidersActive() && IsKeyPressed(KEY_SPACE))) {
         localIn.actionBits |= ACT_DODGE;
-    } else if (IsKeyDown(KEY_SPACE) && !combat_.RaidersActive()) {
+    } else if ((IsKeyDown(KEY_SPACE) || lastTouchOut_.dodgeOrAscendHeld) && !combat_.RaidersActive()) {
         localIn.actionBits |= ACT_FLY_UP;
     }
+    if (lastTouchOut_.descendHeld) localIn.actionBits |= ACT_FLY_DOWN;
+    if (lastTouchOut_.parryTapPressed) localIn.actionBits |= ACT_PARRY_TAP;
+    if (lastTouchOut_.blockHeld) localIn.actionBits |= ACT_BLOCK;
 
-    // Combat input (LMB combo / Riposte, R or Shift+LMB heavy, RMB 0.18s tap parry / hold block, 1-4 skills)
+    // Combat input (LMB/Touch ATK, R/Shift+LMB heavy, RMB/Touch PRY tap parry / hold block, 1-4 skills)
     CombatInput cIn{};
-    cIn.lightAttackPressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !shiftDown;
+    cIn.lightAttackPressed = (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !shiftDown && !lastTouchOut_.ConsumedAnyButton()) || lastTouchOut_.attackPressed;
     cIn.heavyAttackPressed = IsKeyPressed(KEY_R) || (shiftDown && IsMouseButtonPressed(MOUSE_BUTTON_LEFT));
-    cIn.parryTapPressed    = IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
-    cIn.blockHeld          = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
-    cIn.skillPressed[0]    = IsKeyPressed(KEY_ONE);
-    cIn.skillPressed[1]    = IsKeyPressed(KEY_TWO);
-    cIn.skillPressed[2]    = IsKeyPressed(KEY_THREE);
-    cIn.skillPressed[3]    = IsKeyPressed(KEY_FOUR);
+    cIn.parryTapPressed    = IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) || lastTouchOut_.parryTapPressed;
+    cIn.blockHeld          = IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || lastTouchOut_.blockHeld;
+    cIn.skillPressed[0]    = IsKeyPressed(KEY_ONE) || lastTouchOut_.skillPressed[0];
+    cIn.skillPressed[1]    = IsKeyPressed(KEY_TWO) || lastTouchOut_.skillPressed[1];
+    cIn.skillPressed[2]    = IsKeyPressed(KEY_THREE) || lastTouchOut_.skillPressed[2];
+    cIn.skillPressed[3]    = IsKeyPressed(KEY_FOUR) || lastTouchOut_.skillPressed[3];
 
     // Test hit-flinch animation anytime with H
     if (IsKeyPressed(KEY_H)) {
@@ -386,12 +396,15 @@ void GameApp::UpdateExploration(float dt) {
     const SkillBonuses sb0 = hs0Ref.skillTree.ComputeBonuses();
     bool stepHoof = false, wingFlap = false;
     if (mounts_.IsMounted()) {
-        mounts_.Update(party_.SlotsMutable()[0], localIn, IsKeyDown(KEY_SPACE), IsKeyDown(KEY_LEFT_CONTROL),
+        mounts_.Update(party_.SlotsMutable()[0], localIn,
+                       IsKeyDown(KEY_SPACE) || lastTouchOut_.dodgeOrAscendHeld,
+                       IsKeyDown(KEY_LEFT_CONTROL) || lastTouchOut_.descendHeld,
                        sb0, world_, globalTime_, dt, stepHoof, wingFlap);
         if (stepHoof) audio_.PlaySfx(SfxKind::HorseHoof, 0.08f);
         if (wingFlap) audio_.PlaySfx(SfxKind::DragonWing, 0.06f);
-        // Aerial Drakefire Breath strafing on LMB while riding Sky-Drake
-        if (mounts_.CurrentMount() == ActiveMount::SkyDrake && IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
+        // Aerial Drakefire Breath strafing on LMB / Touch ATK while riding Sky-Drake
+        if (mounts_.CurrentMount() == ActiveMount::SkyDrake &&
+            (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || lastTouchOut_.attackHeld) &&
             mounts_.DrakefireCooldown() <= 0.0f) {
             mounts_.SetDrakefireCooldown(0.28f);
             const auto& l0 = party_.Slots()[0];
@@ -642,6 +655,7 @@ void GameApp::ApplyHudActions(const HudActions& act) {
         PerformQuickSave();
     }
     if (act.toggleDiagPanel) diagPanelOpen_ = !diagPanelOpen_;
+    if (act.toggleTouchHud) touchCtrl_.ToggleManualOverride();
     if (act.toggleMute) audio_.ToggleMute();
     if (act.diagForceLayer >= 0) manualLayerOverride_ = act.diagForceLayer;
     if (act.diagPlaySfx >= 0) audio_.PlaySfx(static_cast<SfxKind>(act.diagPlaySfx), 0.04f);
@@ -817,6 +831,10 @@ void GameApp::UpdateDrawFrame() {
     if (IsKeyPressed(KEY_F5)) { PerformQuickSave(); }
     if (IsKeyPressed(KEY_F6)) { diagPanelOpen_ = !diagPanelOpen_; }
     if (IsKeyPressed(KEY_F7)) { PerformQuickLoad(); }
+    if (IsKeyPressed(KEY_F8)) {
+        touchCtrl_.ToggleManualOverride();
+        ShowToast(touchCtrl_.ManualOverride() ? "Touch HUD [F8]: ON" : "Touch HUD [F8]: OFF", 2.0f);
+    }
     if (IsKeyPressed(KEY_F9)) { audio_.ToggleMute(); ShowToast(audio_.IsMuted() ? "Audio Muted" : "Audio Unmuted"); }
     if (IsKeyPressed(KEY_F10)) {
         while (story_.CollectedClueCount() < 9) story_.CollectNextUncollectedClue();
@@ -834,6 +852,41 @@ void GameApp::UpdateDrawFrame() {
     const float dt = (rawDt > MAX_FRAME_DT) ? MAX_FRAME_DT : rawDt;
     globalTime_ += dt;
     if (toastTimer_ > 0.0f) toastTimer_ = std::max(0.0f, toastTimer_ - dt);
+
+    // Phase 7: Unlock WebAudio on first user gesture & sample multi-touch virtual controller
+    if (GetTouchPointCount() > 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || GetKeyPressed() > 0) {
+        audio_.EnsureUnlockedOnGesture();
+    }
+    if (mode_ == GameMode::Exploring && !settingsOpen_ && !skillMenuOpen_ && !worldMapOpen_ && !journalOpen_ && dialogueNpcId_ < 0) {
+        lastTouchOut_ = touchCtrl_.UpdateFromRaylib(mounts_.IsAirborne(), mounts_.HorseUnlocked(), mounts_.DrakeUnlocked(), dt);
+        if (lastTouchOut_.toggleMapPressed) worldMapOpen_ = true;
+        if (lastTouchOut_.toggleSkillsPressed) skillMenuOpen_ = true;
+        if (lastTouchOut_.toggleJournalPressed) journalOpen_ = true;
+        if (lastTouchOut_.toggleMutePressed) audio_.ToggleMute();
+        if (lastTouchOut_.toggleFullscreenPressed) ToggleFullscreen();
+        if (lastTouchOut_.potionPressed) {
+            auto& h = party_.SlotsMutable()[0];
+            if (story_.DrinkHealingPotion(h.hp, h.maxHp)) {
+                combat_.SpawnBurst({h.pos.x, h.pos.y + 1.2f, h.pos.z}, {82, 248, 128, 255}, 18, 7.0f, 0.16f);
+            }
+        }
+        if (lastTouchOut_.interactPressed) {
+            std::string tm;
+            if (mounts_.IsMounted()) mounts_.Dismount();
+            else if (mounts_.TryTameFreedDrake(ToVec3(party_.Slots()[0].pos), tm)) { ShowToast(tm, 4.5f); audio_.PlaySfx(SfxKind::QuestFanfare); }
+            else if (const NpcUnit* near = npcs_.FindNearestInteractable(ToVec3(party_.Slots()[0].pos), 5.5f)) {
+                dialogueNpcId_ = near->id;
+            }
+        }
+        if (lastTouchOut_.mountHorsePressed) {
+            if (mounts_.ToggleHorse(ToVec3(party_.Slots()[0].pos), party_.Slots()[0].yaw)) TriggerHeroBark(HeroBarkTrigger::HorseMountRelief, true);
+        }
+        if (lastTouchOut_.mountDrakePressed) {
+            if (mounts_.ToggleSkyDrake(ToVec3(party_.Slots()[0].pos), party_.Slots()[0].yaw)) TriggerHeroBark(HeroBarkTrigger::DrakeLaunch, true);
+        }
+    } else {
+        lastTouchOut_ = TouchFrameOutput{};
+    }
 
     // Emit rising campfire embers & smoking Oakhaven ruin puffs
     if (smokePuffs_.size() < 26 && smokeRng_.Chance(dt * 8.0f)) {
@@ -959,7 +1012,7 @@ void GameApp::UpdateDrawFrame() {
         const float distStronghold = Dist2D(l.pos.x, l.pos.z, shPos.x, shPos.z);
         const NpcUnit* nearNpc = npcs_.FindNearestInteractable(ToVec3(l.pos), 5.5f);
         const HudSettingsState hs{
-            settingsOpen_, skillMenuOpen_, worldMapOpen_, journalOpen_, diagPanelOpen_, subtitlesEnabled_, dialogueNpcId_,
+            settingsOpen_, skillMenuOpen_, worldMapOpen_, journalOpen_, diagPanelOpen_, touchCtrl_.IsActive(), subtitlesEnabled_, dialogueNpcId_,
             fxaaEnabled_, bloomEnabled_, outlinesEnabled_,
             activeTier_, pipeline_.Quality().name, &worldMapTex_, &settlements_.Settlements(),
             &camps_.Camps(), &npcs_, &story_, &dialogue_, &audio_, &mounts_, nearNpc, toastText_.c_str(), ClampF(toastTimer_, 0.0f, 1.0f),
@@ -967,6 +1020,13 @@ void GameApp::UpdateDrawFrame() {
         };
         act = hud_.DrawExplorationHud(cameraRig_.Camera(), party_, combat_, cameraRig_.Yaw(), distStronghold, shPos, hs,
                                       sampleRigTriCount_, party_.Net().IsOpen());
+        if (!settingsOpen_ && !skillMenuOpen_ && !worldMapOpen_ && !journalOpen_ && dialogueNpcId_ < 0) {
+            const bool nearInt = (nearNpc != nullptr) || (mounts_.DrakeFreed() && !mounts_.DrakeUnlocked() &&
+                Dist2D(l.pos.x, l.pos.z, mounts_.DrakeStockadePos().x, mounts_.DrakeStockadePos().z) < 10.5f);
+            touchCtrl_.Draw(GetScreenWidth(), GetScreenHeight(), mounts_.IsAirborne(),
+                            mounts_.HorseUnlocked(), mounts_.DrakeUnlocked(), nearInt,
+                            story_.PotionCharges(), story_.MaxPotionCharges(), audio_.IsMuted(), globalTime_);
+        }
     }
     ApplyHudActions(act);
 

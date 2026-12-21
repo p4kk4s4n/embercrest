@@ -54,6 +54,7 @@ public:
 
     // Runtime mixer
     bool Init(const AudioCalibrationProfile& prof = kAudioProfile);
+    void EnsureUnlockedOnGesture(); // Safe WebAudio gesture unlock for iOS Safari / Android Chrome
     void Shutdown();
     bool IsReady() const { return ready_; }
 

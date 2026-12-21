@@ -1,8 +1,13 @@
 #include "core/SaveSystem.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
+
+#if defined(PLATFORM_WEB)
+#include <emscripten.h>
+#endif
 
 namespace ec {
 
@@ -150,18 +155,49 @@ bool DeserializeSnapshot(const std::string& text, SaveSnapshot& out) {
 }
 
 bool WriteSaveFile(const std::string& path, const SaveSnapshot& snap) {
+    const std::string blob = SerializeSnapshot(snap);
+#if defined(PLATFORM_WEB)
+    EM_ASM({
+        try {
+            window.localStorage.setItem("embercrest_save_v6", UTF8ToString($0));
+        } catch (e) {}
+    }, blob.c_str());
+    (void)path;
+    return true;
+#else
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
     if (!ofs) return false;
-    ofs << SerializeSnapshot(snap);
+    ofs << blob;
     return ofs.good();
+#endif
 }
 
 bool ReadSaveFile(const std::string& path, SaveSnapshot& outSnap) {
+#if defined(PLATFORM_WEB)
+    char* raw = reinterpret_cast<char*>(EM_ASM_PTR({
+        try {
+            var s = window.localStorage.getItem("embercrest_save_v6");
+            if (!s) return 0;
+            var len = lengthBytesUTF8(s) + 1;
+            var buf = _malloc(len);
+            stringToUTF8(s, buf, len);
+            return buf;
+        } catch (e) {
+            return 0;
+        }
+    }));
+    (void)path;
+    if (!raw) return false;
+    const std::string blob(raw);
+    std::free(raw);
+    return DeserializeSnapshot(blob, outSnap);
+#else
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs) return false;
     std::ostringstream ss;
     ss << ifs.rdbuf();
     return DeserializeSnapshot(ss.str(), outSnap);
+#endif
 }
 
 } // namespace SaveSystem

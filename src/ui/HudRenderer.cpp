@@ -858,6 +858,8 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
                               party.HasAICompanions() ? "Co-Op AI Party [F2]: ON (3 Teammates)" : "Co-Op AI Party [F2]: OFF (Solo)",
                               {52, 84, 68, 235}, {72, 112, 92, 245}, GOLD, 14)) act.toggleAiParty = true;
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 148.0f, 380.0f, 34.0f},
+                              settings.touchHudEnabled ? "Touch Controls [F8]: ON" : "Touch Controls [F8]: OFF",
+                              {64, 56, 92, 235}, {88, 76, 128, 245}, GOLD, 14)) act.toggleTouchHud = true;
                               settings.fxaaEnabled ? "FXAA Anti-Aliasing [F4]: ON" : "FXAA Anti-Aliasing [F4]: OFF",
                               {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleFxaa = true;
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 190.0f, 380.0f, 34.0f},

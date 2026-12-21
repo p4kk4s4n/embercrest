@@ -40,6 +40,7 @@ struct HudActions {
     bool drinkPotion     = false;
     bool dismissEpilogue = false;
     bool toggleDiagPanel = false;
+    bool toggleTouchHud  = false;
     bool toggleMute      = false;
     int  diagForceLayer  = -1; // 0=Explore, 1=Combat, 2=Boss
     int  diagPlaySfx     = -1; // SfxKind cast
@@ -63,6 +64,7 @@ struct HudSettingsState {
     bool worldMapOpen    = false;
     bool journalOpen     = false;
     bool diagPanelOpen   = false;
+    bool touchHudEnabled = false;
     bool subtitlesEnabled = true;
     int  activeDialogueNpcId = -1;
     bool fxaaEnabled     = true;
