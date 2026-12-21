@@ -843,7 +843,7 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
     // --- Interactive Settings Overlay ---
     if (settings.open) {
         DrawRectangle(0, 0, sw, sh, {12, 8, 18, 155});
-        const Rectangle panel = {sw * 0.5f - 220.0f, sh * 0.5f - 185.0f, 440.0f, 370.0f};
+        const Rectangle panel = {sw * 0.5f - 220.0f, sh * 0.5f - 207.0f, 440.0f, 414.0f};
         DrawRectangleRounded(panel, 0.08f, 8, {26, 20, 36, 245});
         DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 2.0f, GOLD);
 
@@ -860,19 +860,20 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 148.0f, 380.0f, 34.0f},
                               settings.touchHudEnabled ? "Touch Controls [F8]: ON" : "Touch Controls [F8]: OFF",
                               {64, 56, 92, 235}, {88, 76, 128, 245}, GOLD, 14)) act.toggleTouchHud = true;
-                              settings.fxaaEnabled ? "FXAA Anti-Aliasing [F4]: ON" : "FXAA Anti-Aliasing [F4]: OFF",
-                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleFxaa = true;
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 190.0f, 380.0f, 34.0f},
-                              settings.bloomEnabled ? "Subtle Bloom [F5]: ON" : "Subtle Bloom [F5]: OFF",
-                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleBloom = true;
+                              settings.fxaaEnabled ? "FXAA Anti-Aliasing: ON" : "FXAA Anti-Aliasing: OFF",
+                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleFxaa = true;
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 232.0f, 380.0f, 34.0f},
-                              settings.outlinesEnabled ? "Inverted-Hull Outlines [F6]: ON" : "Inverted-Hull Outlines [F6]: OFF",
+                              settings.bloomEnabled ? "Subtle Bloom: ON" : "Subtle Bloom: OFF",
+                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleBloom = true;
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 274.0f, 380.0f, 34.0f},
+                              settings.outlinesEnabled ? "Inverted-Hull Outlines: ON" : "Inverted-Hull Outlines: OFF",
                               {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleOutlines = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 278.0f, 184.0f, 36.0f}, "Campfire Select",
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 320.0f, 184.0f, 36.0f}, "Campfire Select",
                               {138, 82, 42, 235}, {178, 108, 56, 245}, GOLD, 14)) act.returnCampfire = true;
-        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 278.0f, 184.0f, 36.0f}, "Resume",
+        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 320.0f, 184.0f, 36.0f}, "Resume",
                               {52, 118, 68, 235}, {72, 148, 92, 245}, GOLD, 14)) act.toggleSettings = true;
-        if (DrawFantasyButton({panel.x + 120.0f, panel.y + 322.0f, 200.0f, 34.0f}, "Quit Game",
+        if (DrawFantasyButton({panel.x + 120.0f, panel.y + 364.0f, 200.0f, 34.0f}, "Quit Game",
                               {138, 46, 48, 235}, {178, 62, 64, 245}, GOLD, 14)) act.quitGame = true;
     }
 
