@@ -266,6 +266,14 @@ void TestPhase7TouchControllerMultiTouch() {
           "Phase7: Simultaneous joystick forward, camera orbit & sustained block hold work");
 }
 
+void TestWarmDaylightFogRange() {
+    const float fogAt10m = ec::SmoothStep(ec::FOG_START_DIST, ec::FOG_END_DIST, 10.0f);
+    Check(ec::FOG_START_DIST < ec::FOG_END_DIST, "Fog range ordered: FOG_START_DIST < FOG_END_DIST");
+    Check(fogAt10m < 0.15f, "Fog factor at 10m stays below 0.15 under default warm daylight config");
+    Check(ec::FOG_START_DIST >= 100.0f && ec::FOG_END_DIST >= 600.0f,
+          "Default fog distances keep foreground & midground crisp");
+}
+
 } // namespace
 
 int main() {
@@ -277,6 +285,7 @@ int main() {
     TestPhase4EnemyTiersShieldBruteAndBossPhase();
     TestPhase5NpcsQuestsForgingPotionsAndTriangulation();
     TestPhase7TouchControllerMultiTouch();
+    TestWarmDaylightFogRange();
 
     std::cout << "\nPhase 7 Test Result: " << (g_failed == 0 ? "ALL PASSED" : "FAILURES DETECTED")
               << " (" << g_failed << " failed)\n";

@@ -848,6 +848,12 @@ void GameApp::UpdateDrawFrame() {
         ShowToast("DEBUG: All Clues, Gold, Blueprints, Horse [H] & Sky-Drake [G] Unlocked!", 4.0f);
     }
 
+    if (IsKeyPressed(KEY_F11)) {
+        const int nextView = (pipeline_.GetDebugView() + 1) % 6;
+        pipeline_.SetDebugView(nextView);
+        ShowToast(std::string("Debug View [F11]: ") + ShaderPipeline::DebugViewName(nextView), 2.4f);
+    }
+
     const float rawDt = GetFrameTime();
     const float dt = (rawDt > MAX_FRAME_DT) ? MAX_FRAME_DT : rawDt;
     globalTime_ += dt;
@@ -918,24 +924,30 @@ void GameApp::UpdateDrawFrame() {
         }
     }
 
-    // Choose active camera & biome sky mood
+    // Choose active camera & biome sky mood (warm painterly daylight default)
     Camera3D activeCam = cameraRig_.Camera();
-    Color skyBg = {178, 208, 236, 255};
-    Vector3 fogRgb = {FOG_R, FOG_G, FOG_B};
-    Vector3 shadowFocus = {party_.Slots()[0].pos.x, party_.Slots()[0].pos.y, party_.Slots()[0].pos.z};
+    Color skyTop     = {92, 150, 214, 255};
+    Color skyHorizon = {236, 214, 170, 255};
+    Color skyBg      = skyHorizon;
+    Vector3 fogRgb   = {236.0f / 255.0f, 214.0f / 255.0f, 170.0f / 255.0f};
+    Vector3 shadowFocus = activeCam.target;
 
     if (mode_ == GameMode::PrologueCampfire) {
-        skyBg = {48, 42, 74, 255};
-        fogRgb = {0.22f, 0.18f, 0.30f};
+        skyTop     = {28, 26, 56, 255};
+        skyHorizon = {84, 58, 92, 255};
+        skyBg      = skyHorizon;
+        fogRgb     = {84.0f / 255.0f, 58.0f / 255.0f, 92.0f / 255.0f};
         activeCam.position = {campfirePos_.x + std::sin(globalTime_ * 0.10f) * 1.4f, campfirePos_.y + 3.05f, campfirePos_.z + 8.2f};
         activeCam.target   = {campfirePos_.x, campfirePos_.y + 1.35f, campfirePos_.z - 2.6f};
         activeCam.up       = {0.0f, 1.0f, 0.0f};
         activeCam.fovy     = 48.0f;
         activeCam.projection = CAMERA_PERSPECTIVE;
-        shadowFocus = campfirePos_;
-    } else if (world_.SampleBiome(shadowFocus.x, shadowFocus.z) == BiomeId::VolcanicCrags) {
-        skyBg = {74, 48, 46, 255};
-        fogRgb = {0.32f, 0.18f, 0.16f};
+        shadowFocus = activeCam.target;
+    } else if (world_.SampleBiome(activeCam.target.x, activeCam.target.z) == BiomeId::VolcanicCrags) {
+        skyTop     = {48, 30, 34, 255};
+        skyHorizon = {138, 72, 48, 255};
+        skyBg      = skyHorizon;
+        fogRgb     = {138.0f / 255.0f, 72.0f / 255.0f, 48.0f / 255.0f};
     }
 
     pipeline_.ResizeTargets(GetScreenWidth(), GetScreenHeight());
@@ -956,9 +968,32 @@ void GameApp::UpdateDrawFrame() {
     RenderScenePass(RenderPass::Shadow);
     pipeline_.EndShadowPass();
 
-    // Pass 2 & 3: Main Scene FBO (Cel-PBR + Dynamic Point Lights + Outlines)
+    // Pass 2 & 3: Main Scene FBO (Sky gradient + drifting clouds + Cel-PBR + Outlines)
     pipeline_.BeginScenePass();
-    ClearBackground(skyBg);
+    ClearBackground(skyHorizon);
+    {
+        const int swSky = GetScreenWidth();
+        const int shSky = GetScreenHeight();
+        const int horizonY = static_cast<int>(shSky * 0.62f);
+        DrawRectangleGradientV(0, 0, swSky, horizonY, skyTop, skyHorizon);
+        DrawRectangle(0, horizonY, swSky, shSky - horizonY, skyHorizon);
+
+        // Soft drifting procedural cloud bands in the upper sky
+        const unsigned char cloudAlpha = (mode_ == GameMode::PrologueCampfire) ? 38 : 110;
+        const Color cloudCol{255, 250, 240, cloudAlpha};
+        const float swF = static_cast<float>(swSky);
+        for (int i = 0; i < 4; ++i) {
+            const float speed = 7.0f + static_cast<float>(i) * 3.5f;
+            const float span = swF + 420.0f;
+            const float cx = std::fmod(globalTime_ * speed + static_cast<float>(i) * (span * 0.27f), span) - 210.0f;
+            const float cy = static_cast<float>(shSky) * (0.12f + static_cast<float>(i % 3) * 0.085f);
+            const float rx = 120.0f + static_cast<float>(i) * 24.0f;
+            const float ry = 22.0f + static_cast<float>(i % 2) * 10.0f;
+            DrawEllipse(static_cast<int>(cx), static_cast<int>(cy), rx, ry, cloudCol);
+            DrawEllipse(static_cast<int>(cx - rx * 0.45f), static_cast<int>(cy + 6.0f), rx * 0.58f, ry * 0.72f, cloudCol);
+            DrawEllipse(static_cast<int>(cx + rx * 0.48f), static_cast<int>(cy + 5.0f), rx * 0.62f, ry * 0.75f, cloudCol);
+        }
+    }
     pipeline_.SetFrameUniforms(activeCam.position, sunDir, globalTime_);
     pipeline_.SetPointLights(lights, 2);
 
@@ -1016,7 +1051,8 @@ void GameApp::UpdateDrawFrame() {
             fxaaEnabled_, bloomEnabled_, outlinesEnabled_,
             activeTier_, pipeline_.Quality().name, &worldMapTex_, &settlements_.Settlements(),
             &camps_.Camps(), &npcs_, &story_, &dialogue_, &audio_, &mounts_, nearNpc, toastText_.c_str(), ClampF(toastTimer_, 0.0f, 1.0f),
-            world_.ResidentChunkCount(), world_.ActiveTreeInstanceCount()
+            world_.ResidentChunkCount(), world_.ActiveTreeInstanceCount(),
+            pipeline_.GetDebugView(), activeCam.position, pipeline_.LastFogStart(), pipeline_.LastFogEnd()
         };
         act = hud_.DrawExplorationHud(cameraRig_.Camera(), party_, combat_, cameraRig_.Yaw(), distStronghold, shPos, hs,
                                       sampleRigTriCount_, party_.Net().IsOpen());

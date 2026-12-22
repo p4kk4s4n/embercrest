@@ -44,6 +44,11 @@ public:
     void SetPointLights(const PointLight* lights, int count);
     void SetFogColor(Vector3 fogRgb);
     void SetOutlineParams(Vector3 viewPos, float width, Color inkColor);
+    void SetDebugView(int mode);
+    int  GetDebugView() const { return debugView_; }
+    static const char* DebugViewName(int mode);
+    float LastFogStart() const { return lastFogStart_; }
+    float LastFogEnd() const   { return lastFogEnd_; }
 
     void DrawMeshPart(RenderPass pass,
                       const Mesh& mesh,
@@ -109,6 +114,7 @@ private:
     int locCelPointCount_    = -1;
     int locCelPointPos_      = -1;
     int locCelPointColor_    = -1;
+    int locCelDebugView_     = -1;
 
     // Instanced Cel shader uniform locations
     int locInstViewPos_      = -1;
@@ -127,7 +133,11 @@ private:
     int locInstPointCount_   = -1;
     int locInstPointPos_     = -1;
     int locInstPointColor_   = -1;
+    int locInstDebugView_    = -1;
     Vector3 fogColor_{FOG_R, FOG_G, FOG_B};
+    int   debugView_         = 0;
+    float lastFogStart_      = FOG_START_DIST;
+    float lastFogEnd_        = FOG_END_DIST;
 
     // Outline shader uniform locations
     int locOutlineViewPos_   = -1;

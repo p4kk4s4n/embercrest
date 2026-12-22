@@ -59,17 +59,17 @@ constexpr float BUILDING_DRAW_DIST    =  540.0f;
 
 // Shadow, fog & cel-outline palette
 constexpr float SHADOW_ORTHO_HALF     = 48.0f;
-constexpr float FOG_START_DIST        = 110.0f;
-constexpr float FOG_END_DIST          = 460.0f;
+constexpr float FOG_START_DIST        = 140.0f;
+constexpr float FOG_END_DIST          = 650.0f;
 constexpr float DEFAULT_OUTLINE_WIDTH = 0.026f;
 
 constexpr float SUN_DIR_X             = -0.52f;
 constexpr float SUN_DIR_Y             =  0.76f;
 constexpr float SUN_DIR_Z             =  0.39f;
 
-constexpr float FOG_R                 = 0.70f;
-constexpr float FOG_G                 = 0.81f;
-constexpr float FOG_B                 = 0.92f;
+constexpr float FOG_R                 = 0.86f;
+constexpr float FOG_G                 = 0.84f;
+constexpr float FOG_B                 = 0.76f;
 
 // Warm plum-charcoal chibi ink outline color
 constexpr unsigned char INK_R         = 34;

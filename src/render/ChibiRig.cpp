@@ -877,6 +877,7 @@ void ChibiRigLibrary::DrawCharacter(RenderPass pass,
     };
 
     const MaterialSpec torsoMat{st.torsoMetallic, st.torsoRoughness, 0.0f};
+    const MaterialSpec goldTrimMat{0.85f, 0.28f, 0.0f};
     const MaterialSpec glowMat{0.12f, 0.12f, 0.85f};
 
     // Torso & optional robe skirt
@@ -885,13 +886,13 @@ void ChibiRigLibrary::DrawCharacter(RenderPass pass,
         draw(robeSkirtMesh_, rig.worldBones[B(BoneId::Pelvis)], st.torsoColor);
     }
 
-    // Pauldrons
-    draw(pauldronMesh_, rig.worldBones[B(BoneId::ShoulderL)], st.trimColor);
-    draw(pauldronMesh_, rig.worldBones[B(BoneId::ShoulderR)], st.trimColor);
+    // Pauldrons (metallic gold/steel trim)
+    draw(pauldronMesh_, rig.worldBones[B(BoneId::ShoulderL)], st.trimColor, &goldTrimMat);
+    draw(pauldronMesh_, rig.worldBones[B(BoneId::ShoulderR)], st.trimColor, &goldTrimMat);
 
     // Arms
-    draw(armMesh_, rig.worldBones[B(BoneId::ArmL)], st.torsoColor);
-    draw(armMesh_, rig.worldBones[B(BoneId::ArmR)], st.torsoColor);
+    draw(armMesh_, rig.worldBones[B(BoneId::ArmL)], st.torsoColor, &torsoMat);
+    draw(armMesh_, rig.worldBones[B(BoneId::ArmR)], st.torsoColor, &torsoMat);
 
     // Legs & Boots
     draw(legMesh_, MatrixMultiply(MatrixTranslate(0.0f, -0.18f, 0.0f), rig.worldBones[B(BoneId::HipL)]), st.tunicColor);
@@ -944,7 +945,7 @@ void ChibiRigLibrary::DrawCharacter(RenderPass pass,
         case HeadgearKind::SilverVisoredHelm:  draw(silverHelmMesh_, MatrixMultiply(MatrixTranslate(0.0f, -0.05f, 0.0f), headSock), WHITE); break;
         case HeadgearKind::EmeraldHood:        draw(emeraldHoodMesh_, MatrixMultiply(MatrixTranslate(0.0f, -0.08f, -0.04f), headSock), WHITE); break;
         case HeadgearKind::StarryWizardHat:    draw(wizardHatMesh_, MatrixMultiply(MatrixFromTRS({0.0f, 0.10f, -0.02f}, {-0.14f, 0.0f, 0.08f}, {1, 1, 1}), headSock), WHITE); break;
-        case HeadgearKind::GoldenHaloCirclet:  draw(haloCircletMesh_, MatrixMultiply(MatrixTranslate(0.0f, 0.04f, 0.02f), headSock), WHITE); break;
+        case HeadgearKind::GoldenHaloCirclet:  draw(haloCircletMesh_, MatrixMultiply(MatrixTranslate(0.0f, 0.04f, 0.02f), headSock), WHITE, &goldTrimMat); break;
         case HeadgearKind::TealFeatheredBeret: draw(tealBeretMesh_, MatrixMultiply(MatrixFromTRS({0.0f, 0.12f, -0.02f}, {-0.08f, 0.0f, 0.14f}, {1, 1, 1}), headSock), WHITE); break;
         default: break;
     }
@@ -1041,7 +1042,7 @@ void ChibiRigLibrary::DrawAshfangRaider(RenderPass pass,
     draw(bootMesh_, rig.worldBones[B(BoneId::FootR)], {44, 36, 38, 255});
 
     const Matrix& headM = rig.worldBones[B(BoneId::Head)];
-    draw(headMesh_, headM, isRanged ? Color{224, 192, 174, 255} : Color{56, 48, 54, 255});
+    draw(headMesh_, headM, isRanged ? Color{246, 214, 186, 255} : Color{56, 48, 54, 255});
     if (isRanged) {
         draw(emeraldHoodMesh_, MatrixMultiply(MatrixTranslate(0.0f, 0.08f, -0.04f), headM), {96, 78, 64, 255});
     } else {
@@ -1121,7 +1122,7 @@ void ChibiRigLibrary::DrawAshfangEnemy(RenderPass pass,
     // Archetype palette
     Color bodyCol{84, 78, 86, 255};
     Color hoodCol{96, 88, 62, 255};
-    Color skinCol{226, 192, 168, 255};
+    Color skinCol{246, 214, 186, 255};
     const MaterialSpec* bodyMat = &ironMat;
 
     switch (tierIndex) {
@@ -1219,7 +1220,7 @@ void ChibiRigLibrary::DrawNpc(RenderPass pass,
 
     Color tunicCol{108, 138, 92, 255};
     Color hairCol{92, 62, 42, 255};
-    Color skinCol{248, 212, 186, 255};
+    Color skinCol{246, 214, 186, 255};
     Color irisCol{68, 118, 72, 255};
     switch (archetypeIdx) {
         case 0: tunicCol = {108, 138, 92, 255}; hairCol = {232, 228, 224, 255}; irisCol = {88, 108, 128, 255}; break; // Elder
@@ -1245,12 +1246,18 @@ void ChibiRigLibrary::DrawNpc(RenderPass pass,
     const Matrix& headM = rig.worldBones[B(BoneId::Head)];
     draw(headMesh_, headM, skinCol);
     if (pass != RenderPass::Shadow) {
-        draw(eyeIrisMesh_, MatrixMultiply(MatrixTranslate(-0.15f, 0.01f, 0.45f), headM), irisCol);
-        draw(eyeIrisMesh_, MatrixMultiply(MatrixTranslate( 0.15f, 0.01f, 0.45f), headM), irisCol);
-        draw(eyeSparkleMesh_, MatrixMultiply(MatrixTranslate(-0.17f, 0.05f, 0.48f), headM), WHITE);
-        draw(eyeSparkleMesh_, MatrixMultiply(MatrixTranslate( 0.13f, 0.05f, 0.48f), headM), WHITE);
-        draw(cheekBlushMesh_, MatrixMultiply(MatrixTranslate(-0.24f, -0.10f, 0.40f), headM), {245, 162, 168, 255});
-        draw(cheekBlushMesh_, MatrixMultiply(MatrixTranslate( 0.24f, -0.10f, 0.40f), headM), {245, 162, 168, 255});
+        for (int side = -1; side <= 1; side += 2) {
+            const float sx = static_cast<float>(side);
+            draw(cheekBlushMesh_, MatrixMultiply(MatrixTranslate(sx * 0.25f, -0.10f, 0.39f), headM), {245, 162, 168, 255});
+            draw(eyeScleraMesh_,  MatrixMultiply(MatrixTranslate(sx * 0.155f, 0.00f, 0.438f), headM), WHITE);
+            draw(eyeIrisMesh_,    MatrixMultiply(MatrixTranslate(sx * 0.155f, -0.005f, 0.456f), headM), irisCol);
+            draw(eyePupilMesh_,   MatrixMultiply(MatrixTranslate(sx * 0.155f, -0.005f, 0.472f), headM), {24, 18, 28, 255});
+            draw(eyeSparkleMesh_, MatrixMultiply(MatrixTranslate(sx * 0.130f, 0.042f, 0.486f), headM), WHITE);
+            draw(browMesh_,       MatrixMultiply(MatrixFromTRS({sx * 0.16f, 0.145f, 0.445f}, {0.0f, 0.0f, kPi * 0.5f + sx * 0.06f}, {1, 1, 1}), headM),
+                 ScaleColor(hairCol, 0.72f));
+        }
+        draw(smileMesh_, MatrixMultiply(MatrixFromTRS({0.0f, -0.165f, 0.445f}, {0.0f, 0.0f, kPi * 0.5f}, {1, 1, 1}), headM),
+             {132, 68, 68, 255});
     }
 
     const Matrix& ws = rig.worldSockets[S(SocketId::WeaponSocket)];

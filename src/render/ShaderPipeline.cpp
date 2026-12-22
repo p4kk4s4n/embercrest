@@ -120,6 +120,7 @@ uniform int uIsTerrain;
 uniform int uPointLightCount;
 uniform vec4 uPointLightPos[4];   // xyz = pos, w = radius
 uniform vec3 uPointLightColor[4]; // rgb intensity
+uniform int uDebugView;           // 0=Final,1=Albedo,2=LitNoFog,3=ShadowMask,4=FogFactor,5=Normals
 
 out vec4 finalColor;
 
@@ -207,23 +208,23 @@ void main()
     float metallic  = clamp(matMR.x, 0.0, 1.0);
     float roughness = clamp(matMR.y, 0.08, 1.0);
 
-    // Smooth 3-band Half-Lambert cel shading (no jagged pixel stair-stepping)
+    // Smooth 3-band Half-Lambert cel shading (hue-preserving warm painterly daylight)
     float halfLambert = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
     float shadow = ComputeShadowPCF(fragLightSpacePos, N, L);
-    float litFactor = halfLambert * (1.0 - shadow * 0.68);
+    float litFactor = halfLambert * (1.0 - shadow * 0.55);
 
     float bandMid  = smoothstep(0.28, 0.48, litFactor);
     float bandHigh = smoothstep(0.68, 0.85, litFactor);
 
-    vec3 shadowTint = mix(vec3(0.40, 0.39, 0.56), albedo * vec3(0.55, 0.54, 0.72), 0.72);
-    vec3 midTone    = albedo * vec3(0.95, 0.94, 0.97);
-    vec3 sunTone    = albedo * vec3(1.13, 1.07, 0.98);
+    vec3 shadowTint = albedo * vec3(0.60, 0.56, 0.68);
+    vec3 midTone    = albedo * vec3(0.98, 0.96, 0.94);
+    vec3 sunTone    = albedo * vec3(1.12, 1.04, 0.92);
     vec3 celBase    = mix(shadowTint, midTone, bandMid);
-    celBase         = mix(celBase, sunTone, bandHigh * 0.68);
+    celBase         = mix(celBase, sunTone, bandHigh * 0.72);
 
-    // Hemisphere ambient bounce
+    // Hemisphere ambient bounce (warm ground bounce -> cool sky fill)
     float hemi = N.y * 0.5 + 0.5;
-    vec3 ambient = albedo * mix(vec3(0.20, 0.22, 0.20), vec3(0.28, 0.33, 0.42), hemi);
+    vec3 ambient = albedo * mix(vec3(0.30, 0.34, 0.22), vec3(0.45, 0.55, 0.70), hemi);
 
     // Soft Blinn-Phong metallic specular highlight for armor, helms, flasks & blades
     vec3 H = normalize(L + V);
@@ -260,19 +261,26 @@ void main()
         }
     }
 
-    vec3 color = celBase + ambient * 0.42 + specColor + rimLight + pointAccum + albedo * uEmissive;
-    color += vec3(1.0, 0.36, 0.08) * lavaCrackGlow;
+    vec3 litColor = celBase + ambient * 0.35 + specColor + rimLight + pointAccum + albedo * uEmissive;
+    litColor += vec3(1.0, 0.36, 0.08) * lavaCrackGlow;
 
     // Gentle sparkle sheen on glossy metallic/glass surfaces
     float subtleSheen = 0.015 * metallic * sin(uTime * 2.0 + fragPosition.x * 1.8);
-    color += vec3(subtleSheen);
+    litColor += vec3(subtleSheen);
 
     // Atmospheric distance horizon fog
     float viewDist = length(viewPos - fragPosition);
-    float fogFactor = smoothstep(fogStart, fogEnd, viewDist);
-    color = mix(color, fogColor, clamp(fogFactor, 0.0, 0.92));
+    float fogFactor = clamp(smoothstep(fogStart, fogEnd, viewDist), 0.0, 0.75);
+    vec3 color = mix(litColor, fogColor, fogFactor);
 
-    finalColor = vec4(clamp(color, 0.0, 1.6), baseSample.a);
+    // Debug view modes [F11]
+    if (uDebugView == 1) { finalColor = vec4(albedo, 1.0); return; }
+    if (uDebugView == 2) { finalColor = vec4(clamp(litColor, 0.0, 1.6), 1.0); return; }
+    if (uDebugView == 3) { finalColor = vec4(vec3(1.0 - shadow), 1.0); return; }
+    if (uDebugView == 4) { finalColor = vec4(vec3(fogFactor), 1.0); return; }
+    if (uDebugView == 5) { finalColor = vec4(N * 0.5 + 0.5, 1.0); return; }
+
+    finalColor = vec4(clamp(color, 0.0, 1.6), 1.0);
 }
 )";
 
@@ -503,10 +511,27 @@ void main()
         result += bloom * uBloomStrength;
     }
 
-    // Soft warm storybook filmic curve
-    result = result / (result + vec3(0.08));
-    result = clamp(result * 1.08, 0.0, 1.0);
-    finalColor = vec4(result, 1.0) * fragColor;
+    // ACES fitted tonemap + warm painterly daylight grade
+    result *= 1.05;
+    result = (result * (2.51 * result + vec3(0.03))) / (result * (2.43 * result + vec3(0.59)) + vec3(0.14));
+    result = clamp(result, 0.0, 1.0);
+
+    // Saturation +15% around luma
+    float gradedLuma = Luma(result);
+    result = mix(vec3(gradedLuma), result, 1.15);
+
+    // Mild contrast S-curve (25% blend)
+    vec3 clamped = clamp(result, 0.0, 1.0);
+    vec3 sCurve = clamped * clamped * (vec3(3.0) - 2.0 * clamped);
+    result = mix(clamped, sCurve, 0.25);
+
+    // Subtle warm vignette (darken edges up to 18% with slight amber tint)
+    vec2 centered = uv - vec2(0.5);
+    float vig = clamp(dot(centered, centered) * 1.65, 0.0, 1.0);
+    result *= mix(vec3(1.0), vec3(0.86, 0.82, 0.76), vig * 0.65);
+    result *= (1.0 - vig * 0.18);
+
+    finalColor = vec4(clamp(result, 0.0, 1.0), 1.0);
 }
 )";
 
@@ -623,6 +648,7 @@ bool ShaderPipeline::Init(int screenW, int screenH, GraphicsTier tier) {
     locCelPointCount_  = GetShaderLocation(celShader_, "uPointLightCount");
     locCelPointPos_    = GetShaderLocation(celShader_, "uPointLightPos");
     locCelPointColor_  = GetShaderLocation(celShader_, "uPointLightColor");
+    locCelDebugView_   = GetShaderLocation(celShader_, "uDebugView");
 
     locInstViewPos_     = GetShaderLocation(celInstancedShader_, "viewPos");
     locInstSunDir_      = GetShaderLocation(celInstancedShader_, "sunDir");
@@ -640,6 +666,7 @@ bool ShaderPipeline::Init(int screenW, int screenH, GraphicsTier tier) {
     locInstPointCount_  = GetShaderLocation(celInstancedShader_, "uPointLightCount");
     locInstPointPos_    = GetShaderLocation(celInstancedShader_, "uPointLightPos");
     locInstPointColor_  = GetShaderLocation(celInstancedShader_, "uPointLightColor");
+    locInstDebugView_   = GetShaderLocation(celInstancedShader_, "uDebugView");
 
     locOutlineViewPos_ = GetShaderLocation(outlineShader_, "viewPos");
     locOutlineWidth_   = GetShaderLocation(outlineShader_, "uOutlineWidth");
@@ -651,7 +678,7 @@ bool ShaderPipeline::Init(int screenW, int screenH, GraphicsTier tier) {
     locCompBloomStrength_ = GetShaderLocation(fxaaCompositeShader_, "uBloomStrength");
     locCompFxaaEnabled_   = GetShaderLocation(fxaaCompositeShader_, "uFxaaEnabled");
 
-    const float thresh = 0.78f;
+    const float thresh = 0.88f;
     SetShaderValue(bloomExtractShader_, locBloomThreshold_, &thresh, SHADER_UNIFORM_FLOAT);
 
     shadowMap_ = CreateShadowDepthFBO(quality_.shadowResolution);
@@ -757,8 +784,9 @@ void ShaderPipeline::EndSceneAndPostProcess(Color clearBg, bool fxaaEnabled, boo
         EndTextureMode();
     }
 
-    // Pass B: Fullscreen FXAA 3.11 edge smoothing + subtle bloom composite
+    // Pass B: Fullscreen FXAA 3.11 edge smoothing + subtle bloom + ACES grade (opaque blit)
     ClearBackground(clearBg);
+    rlDisableColorBlend();
     if (ready_) {
         const float res[2] = {static_cast<float>(sceneTarget_.texture.width),
                               static_cast<float>(sceneTarget_.texture.height)};
@@ -779,7 +807,9 @@ void ShaderPipeline::EndSceneAndPostProcess(Color clearBg, bool fxaaEnabled, boo
         DrawTexturePro(sceneTarget_.texture, sceneSrc,
                        {0.0f, 0.0f, static_cast<float>(sw), static_cast<float>(sh)},
                        {0.0f, 0.0f}, 0.0f, WHITE);
+        rlDrawRenderBatchActive();
     }
+    rlEnableColorBlend();
 }
 
 void ShaderPipeline::SetFrameUniforms(Vector3 viewPos, Vector3 sunDir, float timeSec) {
@@ -788,8 +818,10 @@ void ShaderPipeline::SetFrameUniforms(Vector3 viewPos, Vector3 sunDir, float tim
     const float vp[3]  = {viewPos.x, viewPos.y, viewPos.z};
     const float sd[3]  = {sunN.x, sunN.y, sunN.z};
     const float fc[3]  = {fogColor_.x, fogColor_.y, fogColor_.z};
-    const float fogE   = std::min(FOG_END_DIST, quality_.drawDistance);
-    const float fogS   = std::min(FOG_START_DIST, fogE * 0.45f);
+    const float fogE   = std::max(FOG_END_DIST, quality_.drawDistance);
+    const float fogS   = FOG_START_DIST;
+    lastFogStart_ = fogS;
+    lastFogEnd_   = fogE;
 
     SetShaderValue(celShader_, locCelViewPos_, vp, SHADER_UNIFORM_VEC3);
     SetShaderValue(celShader_, locCelSunDir_, sd, SHADER_UNIFORM_VEC3);
@@ -798,6 +830,7 @@ void ShaderPipeline::SetFrameUniforms(Vector3 viewPos, Vector3 sunDir, float tim
     SetShaderValue(celShader_, locCelFogStart_, &fogS, SHADER_UNIFORM_FLOAT);
     SetShaderValue(celShader_, locCelFogEnd_, &fogE, SHADER_UNIFORM_FLOAT);
     SetShaderValue(celShader_, locCelTime_, &timeSec, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(celShader_, locCelDebugView_, &debugView_, SHADER_UNIFORM_INT);
 
     SetShaderValue(celInstancedShader_, locInstViewPos_, vp, SHADER_UNIFORM_VEC3);
     SetShaderValue(celInstancedShader_, locInstSunDir_, sd, SHADER_UNIFORM_VEC3);
@@ -806,6 +839,7 @@ void ShaderPipeline::SetFrameUniforms(Vector3 viewPos, Vector3 sunDir, float tim
     SetShaderValue(celInstancedShader_, locInstFogStart_, &fogS, SHADER_UNIFORM_FLOAT);
     SetShaderValue(celInstancedShader_, locInstFogEnd_, &fogE, SHADER_UNIFORM_FLOAT);
     SetShaderValue(celInstancedShader_, locInstTime_, &timeSec, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(celInstancedShader_, locInstDebugView_, &debugView_, SHADER_UNIFORM_INT);
 
     // Bind shadow depth texture on slot 10 (keeps default material slots 0..9 free)
     if (shadowMap_.depth.id > 0) {
@@ -851,6 +885,22 @@ void ShaderPipeline::SetPointLights(const PointLight* lights, int count) {
 
 void ShaderPipeline::SetFogColor(Vector3 fogRgb) {
     fogColor_ = fogRgb;
+}
+
+void ShaderPipeline::SetDebugView(int mode) {
+    debugView_ = ((mode % 6) + 6) % 6;
+}
+
+const char* ShaderPipeline::DebugViewName(int mode) {
+    switch (((mode % 6) + 6) % 6) {
+        case 0: return "Final";
+        case 1: return "Albedo";
+        case 2: return "Lit (No Fog)";
+        case 3: return "Shadow Mask";
+        case 4: return "Fog Factor";
+        case 5: return "Normals";
+        default: return "Final";
+    }
 }
 
 void ShaderPipeline::SetOutlineParams(Vector3 viewPos, float width, Color inkColor) {

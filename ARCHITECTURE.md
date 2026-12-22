@@ -131,3 +131,9 @@ enum class SocketId : uint8_t {
 - Frame logic lives exclusively inside `void GameApp::UpdateDrawFrame()`.
 - On `PLATFORM_WEB`, `src/main.cpp` registers it with `emscripten_set_main_loop_arg(..., 0, 1)`.
 - On Desktop, `src/main.cpp` executes `while (!WindowShouldClose() && !app.ShouldQuit()) { app.UpdateDrawFrame(); }`.
+
+### Rendering Look & Debug (`ShaderPipeline`)
+- Hue-preserving 3-band cel shading (`shadowTint = albedo * vec3(0.60, 0.56, 0.68)`, `sunTone = albedo * vec3(1.12, 1.04, 0.92)`), atmospheric fog `140–650 m` capped at `0.75`, and opaque scene output (`alpha = 1.0`) with blend disabled on the composite blit.
+- Composite grade applies ACES fitted tonemapping (exposure `1.05`), `+15%` saturation, mild contrast S-curve (`25%`), and a subtle warm vignette (bloom threshold `0.88`).
+- Procedural vertical sky gradient with drifting clouds is drawn into the scene FBO after `ClearBackground(skyHorizon)` (matched to fog color).
+- Press **`F11`** to cycle `uDebugView`: `0` Final, `1` Albedo, `2` Lit (No Fog), `3` Shadow Mask, `4` Fog Factor, `5` Normals; **`F6`** displays the active view, fog range, and camera position.

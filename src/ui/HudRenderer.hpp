@@ -85,6 +85,10 @@ struct HudSettingsState {
     float toastAlpha = 0.0f;
     size_t residentChunks = 0;
     int instancedTrees = 0;
+    int debugView = 0;
+    Vector3 camPos{0.0f, 0.0f, 0.0f};
+    float fogStart = FOG_START_DIST;
+    float fogEnd = FOG_END_DIST;
 };
 
 class HudRenderer {

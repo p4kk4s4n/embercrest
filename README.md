@@ -53,5 +53,6 @@ python3 -m http.server --directory build-web
 | Toggle Touch HUD / Fullscreen / Mute | `F8` / `FS` / `F9` | Top-Bar `FS` / `SND` Icons |
 | Quick Save / Load | `F5` / `F7` | Browser `localStorage` auto-save |
 | Audio & Dialogue Diagnostics | `F6` | — |
+| Rendering Debug Views (Final / Albedo / Lit / Shadow / Fog / Normals) | `F11` | — |
 | AI D&D Party / Training Raiders / Debug Unlock | `F2` / `F3` / `F10` | Settings Menu |
 | Graphics Tier (`DesktopHigh` / `MobileWebBalanced`) | `F1` / **Settings** (`Esc`) | Auto-selected on Mobile/Web |

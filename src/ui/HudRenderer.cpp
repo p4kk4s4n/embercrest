@@ -5,6 +5,7 @@
 #include "combat/SkillTree.hpp"
 #include "combat/WeaponCatalog.hpp"
 #include "core/MathUtils.hpp"
+#include "render/ShaderPipeline.hpp"
 
 namespace ec {
 
@@ -729,7 +730,7 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
 
     // --- Live In-Game Audio & Procedural Dialogue Diagnostics Panel [F6] ---
     if (settings.diagPanelOpen && settings.audio && settings.dialogue) {
-        const Rectangle dp{static_cast<float>(sw) - 392.0f, 254.0f, 376.0f, 344.0f};
+        const Rectangle dp{static_cast<float>(sw) - 392.0f, 254.0f, 376.0f, 384.0f};
         DrawRectangleRounded(dp, 0.06f, 8, {20, 18, 32, 245});
         DrawRectangleRoundedLinesEx(dp, 0.06f, 8, 2.0f, GOLD);
 
@@ -783,8 +784,15 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
         DrawRectangleRounded({dp.x + 12, dp.y + 258, dp.width - 24, 44.0f}, 0.14f, 6, {34, 28, 46, 230});
         DrawText(last ? last->text.c_str() : "Click a button above to audition barks or audio.",
                  static_cast<int>(dp.x + 18), static_cast<int>(dp.y + 266), 10, RAYWHITE);
-        DrawText("F5 Save | F7 Load | F9 Mute | F10 Debug Unlock | H Horse | G Drake",
+        DrawText("F5 Save | F7 Load | F9 Mute | F10 Unlock | F11 Debug | H Horse | G Drake",
                  static_cast<int>(dp.x + 14), static_cast<int>(dp.y + 314), 10, {212, 200, 178, 200});
+        DrawText(TextFormat("View [F11]: %s | Fog: %.0f-%.0fm",
+                            ShaderPipeline::DebugViewName(settings.debugView),
+                            settings.fogStart, settings.fogEnd),
+                 static_cast<int>(dp.x + 14), static_cast<int>(dp.y + 336), 11, {255, 226, 138, 235});
+        DrawText(TextFormat("Cam: (%.1f, %.1f, %.1f)",
+                            settings.camPos.x, settings.camPos.y, settings.camPos.z),
+                 static_cast<int>(dp.x + 14), static_cast<int>(dp.y + 356), 11, {182, 224, 248, 225});
     }
 
     // --- Interactive K Skill Tree & 9-Weapon Loadout Overlay ---
