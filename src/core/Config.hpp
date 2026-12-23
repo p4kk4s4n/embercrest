@@ -5,7 +5,7 @@
 namespace ec {
 
 constexpr const char* APP_TITLE   = "Embercrest: Vengeance of Oakhaven";
-constexpr const char* APP_VERSION = "1.1.0";
+constexpr const char* APP_VERSION = "1.1.1";
 
 // Phase 6 Audio & Persistence defaults
 constexpr int         AUDIO_SAMPLE_RATE = 22050;

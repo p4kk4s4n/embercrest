@@ -150,6 +150,13 @@ private:
     int locCompBloomMap_     = -1;
     int locCompBloomStrength_ = -1;
     int locCompFxaaEnabled_  = -1;
+
+    // Persistent cached materials (eliminates per-draw LoadMaterialDefault/UnloadMaterial churn & log spam)
+    Material celMat_{};
+    Material celInstMat_{};
+    Material outlineMat_{};
+    Material shadowMat_{};
+    Material shadowInstMat_{};
 };
 
 } // namespace ec

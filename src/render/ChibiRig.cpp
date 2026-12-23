@@ -1126,13 +1126,13 @@ void ChibiRigLibrary::DrawAshfangEnemy(RenderPass pass,
     const MaterialSpec* bodyMat = &ironMat;
 
     switch (tierIndex) {
-        case 0: bodyCol = {104, 92, 66, 255}; hoodCol = {88, 96, 62, 255}; bodyMat = &ProceduralMesh::kMatCloth; break; // Raider Scout
-        case 1: bodyCol = {68, 56, 54, 255};  hoodCol = {48, 44, 52, 255}; bodyMat = &ProceduralMesh::kMatCloth; break; // Cinderbow Marksman
-        case 2: bodyCol = {92, 88, 98, 255};  hoodCol = {78, 74, 84, 255}; break; // Ironhide Shield-Brute
-        case 3: bodyCol = {92, 32, 48, 255};  hoodCol = {108, 34, 48, 255}; bodyMat = &ProceduralMesh::kMatCloth; break; // Hex-Pyre Cultist
-        case 4: bodyCol = {112, 84, 68, 255}; hoodCol = {82, 76, 84, 255}; break; // Dread-Boar Outrider
-        case 5: bodyCol = (bossPhase >= 2) ? Color{88, 38, 32, 255} : Color{46, 40, 48, 255};
-                hoodCol = {42, 34, 44, 255}; skinCol = {54, 44, 48, 255}; bodyMat = &lavaPlate; break; // Warlord Malakor
+        case 0: bodyCol = {96, 78, 56, 255};  hoodCol = {82, 84, 58, 255};   bodyMat = &ProceduralMesh::kMatCloth; break; // Raider Scout (artwork match)
+        case 1: bodyCol = {78, 58, 46, 255};  hoodCol = {54, 50, 50, 255};   bodyMat = &ProceduralMesh::kMatCloth; break; // Cinderbow Marksman
+        case 2: bodyCol = {84, 76, 74, 255};  hoodCol = {72, 66, 66, 255};   break; // Ironhide Shield-Brute
+        case 3: bodyCol = {96, 38, 48, 255};  hoodCol = {84, 34, 46, 255};   bodyMat = &ProceduralMesh::kMatCloth; break; // Hex-Pyre Cultist
+        case 4: bodyCol = {104, 80, 62, 255}; hoodCol = {86, 78, 76, 255};   break; // Dread-Boar Outrider
+        case 5: bodyCol = (bossPhase >= 2) ? Color{96, 40, 32, 255} : Color{54, 46, 48, 255};
+                hoodCol = {46, 38, 42, 255}; skinCol = {54, 44, 48, 255}; bodyMat = &lavaPlate; break; // Warlord Malakor
         default: break;
     }
 
@@ -1223,12 +1223,12 @@ void ChibiRigLibrary::DrawNpc(RenderPass pass,
     Color skinCol{246, 214, 186, 255};
     Color irisCol{68, 118, 72, 255};
     switch (archetypeIdx) {
-        case 0: tunicCol = {108, 138, 92, 255}; hairCol = {232, 228, 224, 255}; irisCol = {88, 108, 128, 255}; break; // Elder
-        case 1: tunicCol = {124, 78, 48, 255};  hairCol = {96, 62, 38, 255};    irisCol = {112, 76, 48, 255};  break; // Blacksmith
-        case 2: tunicCol = {98, 128, 72, 255};  hairCol = {112, 74, 46, 255};   irisCol = {82, 118, 56, 255};  break; // Wayfinder
-        case 3: tunicCol = {78, 138, 76, 255};  hairCol = {168, 126, 86, 255};  irisCol = {72, 178, 86, 255};  break; // Herbalist
-        case 4: tunicCol = {148, 48, 56, 255};  hairCol = {84, 54, 40, 255};    irisCol = {96, 68, 48, 255};   break; // Guildmaster
-        case 5: tunicCol = {112, 92, 72, 255};  hairCol = {54, 42, 38, 255};    irisCol = {98, 126, 158, 255}; break; // Dragon-Keeper
+        case 0: tunicCol = {104, 128, 86, 255}; hairCol = {228, 224, 218, 255}; irisCol = {84, 98, 114, 255}; break; // Elder (artwork match)
+        case 1: tunicCol = {118, 78, 48, 255};  hairCol = {92, 58, 36, 255};    irisCol = {108, 72, 44, 255}; break; // Blacksmith
+        case 2: tunicCol = {104, 124, 68, 255}; hairCol = {104, 68, 42, 255};   irisCol = {84, 112, 54, 255}; break; // Wayfinder
+        case 3: tunicCol = {84, 134, 74, 255};  hairCol = {164, 118, 78, 255};  irisCol = {68, 174, 82, 255}; break; // Herbalist
+        case 4: tunicCol = {144, 46, 52, 255};  hairCol = {78, 48, 36, 255};    irisCol = {92, 62, 42, 255};  break; // Guildmaster
+        case 5: tunicCol = {108, 84, 64, 255};  hairCol = {52, 40, 36, 255};    irisCol = {92, 118, 148, 255}; break; // Dragon-Keeper
         default: break;
     }
 

@@ -11,9 +11,9 @@ namespace {
 
 MeshData BuildHorseBodyMesh() {
     MeshData m;
-    const Color chestnut{152, 92, 52, 255};
-    const Color darkBrown{64, 42, 32, 255};
-    const Color muzzle{196, 152, 118, 255};
+    const Color chestnut{138, 82, 46, 255};  // Rich bay-chestnut coat (artwork match)
+    const Color darkBrown{54, 34, 26, 255};  // Espresso mane & tail
+    const Color muzzle{204, 162, 126, 255};
 
     // Rounded chibi body + chest + rump
     m.Append(ProceduralMesh::BuildSuperellipsoid(0.46f, 0.44f, 0.88f, 0.72f, 0.74f, 20, 14, chestnut, ProceduralMesh::kMatCloth),
@@ -39,7 +39,7 @@ MeshData BuildHorseBodyMesh() {
 
 MeshData BuildHorseLegMesh() {
     MeshData m;
-    m.Append(ProceduralMesh::BuildTaperedCapsule(0.10f, 0.13f, 0.66f, 10, 3, {152, 92, 52, 255}, ProceduralMesh::kMatCloth),
+    m.Append(ProceduralMesh::BuildTaperedCapsule(0.10f, 0.13f, 0.66f, 10, 3, {138, 82, 46, 255}, ProceduralMesh::kMatCloth),
              MatrixTranslate(0.0f, -0.34f, 0.0f), "h_leg");
     m.Append(ProceduralMesh::BuildLoopIcosphere(0.11f, 1, {218, 212, 202, 255}, ProceduralMesh::kMatCloth),
              MatrixTranslate(0.0f, -0.60f, 0.0f), "h_sock");
@@ -65,10 +65,10 @@ MeshData BuildHorseSaddleMesh() {
 
 MeshData BuildDrakeBodyMesh() {
     MeshData m;
-    const Color teal{58, 168, 162, 255};
-    const Color belly{218, 214, 168, 255};
-    const Color horn{168, 138, 96, 255};
-    const Color flame{255, 148, 36, 255};
+    const Color teal{52, 156, 148, 255};     // Sea-teal scales (artwork match)
+    const Color belly{224, 214, 164, 255};   // Warm butter-cream belly
+    const Color horn{162, 132, 88, 255};
+    const Color flame{255, 144, 32, 255};
     const MaterialSpec glow{0.0f, 0.25f, 1.65f};
 
     // Chibi Sky-Drake rounded body + warm cream belly
@@ -108,8 +108,8 @@ MeshData BuildDrakeBodyMesh() {
 MeshData BuildDrakeWingMesh() {
     // Cubic-Bezier curved wing membrane (amber-orange) + teal wing spar
     MeshData m;
-    const Color spar{48, 146, 142, 255};
-    const Color membrane{242, 148, 66, 255};
+    const Color spar{44, 138, 132, 255};
+    const Color membrane{238, 144, 58, 255};
 
     Vector3 ctrl[4][4];
     for (int r = 0; r < 4; ++r) {

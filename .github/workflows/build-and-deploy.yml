@@ -43,7 +43,7 @@ jobs:
           name: embercrest-windows-x64
           path: |
             build/Release/embercrest.exe
-            build/Release/assets/sprites
+            build/Release/assets/portraits
             version.json
             README.md
           if-no-files-found: error

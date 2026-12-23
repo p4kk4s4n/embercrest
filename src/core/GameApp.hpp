@@ -102,7 +102,6 @@ private:
     bool fxaaEnabled_ = true;
     bool bloomEnabled_ = true;
     bool outlinesEnabled_ = true;
-    bool hd2dSpritesEnabled_ = true;
     GraphicsTier activeTier_ = DefaultGraphicsTier();
 
     float globalTime_ = 0.0f;
@@ -138,13 +137,10 @@ private:
     TouchController touchCtrl_;
     TouchFrameOutput lastTouchOut_{};
 
-    // HD-2D Paper Chibi Sprite Renderer, Procedural 2D World Textures & Auto-Updater
+    // Tiny 128x128 HUD Hero Portraits, Procedural 2D World Textures & Lock-Free Auto-Updater
     ChibiSpriteRenderer sprites_;
     WorldTextures worldTex_;
     AutoUpdater updater_;
-    std::array<SpriteFlipState, 4> partyFlip_{};
-    std::array<SpriteFlipState, HERO_CLASS_COUNT> campfireFlip_{};
-    std::vector<SpriteFlipState> enemyFlip_;
 
     void PerformQuickSave();
     void PerformQuickLoad();

@@ -689,6 +689,20 @@ bool ShaderPipeline::Init(int screenW, int screenH, GraphicsTier tier) {
     RecreatePostTargets(screenW, screenH);
     lightVP_ = MatrixIdentity();
 
+    // Allocate persistent cached materials once (no per-draw heap/log churn!)
+    auto makeMat = [&](const Shader& sh) {
+        Material m = LoadMaterialDefault();
+        m.shader = sh;
+        m.maps[MATERIAL_MAP_DIFFUSE].texture = whiteTex_;
+        m.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+        return m;
+    };
+    celMat_        = makeMat(celShader_);
+    celInstMat_    = makeMat(celInstancedShader_);
+    outlineMat_    = makeMat(outlineShader_);
+    shadowMat_     = makeMat(shadowShader_);
+    shadowInstMat_ = makeMat(shadowInstancedShader_);
+
     ready_ = (celShader_.id > 0 && celInstancedShader_.id > 0 &&
               outlineShader_.id > 0 && shadowShader_.id > 0 && shadowInstancedShader_.id > 0 &&
               ribbonShader_.id > 0 && bloomExtractShader_.id > 0 && fxaaCompositeShader_.id > 0 &&
@@ -698,6 +712,20 @@ bool ShaderPipeline::Init(int screenW, int screenH, GraphicsTier tier) {
 
 void ShaderPipeline::Shutdown() {
     if (!ready_) return;
+    auto freeCachedMat = [](Material& m) {
+        if (m.maps) {
+            m.shader = Shader{};
+            m.maps[MATERIAL_MAP_DIFFUSE].texture = Texture2D{};
+            UnloadMaterial(m);
+        }
+        m = {};
+    };
+    freeCachedMat(celMat_);
+    freeCachedMat(celInstMat_);
+    freeCachedMat(outlineMat_);
+    freeCachedMat(shadowMat_);
+    freeCachedMat(shadowInstMat_);
+
     UnloadShadowDepthFBO(shadowMap_);
     if (sceneTarget_.id > 0) UnloadRenderTexture(sceneTarget_);
     if (bloomTarget_.id > 0) UnloadRenderTexture(bloomTarget_);
@@ -923,15 +951,10 @@ void ShaderPipeline::DrawMeshPart(RenderPass pass,
                                   bool isTerrain) {
     if (!ready_ || mesh.vertexCount == 0) return;
 
-    Material mat = LoadMaterialDefault();
     if (pass == RenderPass::Shadow) {
-        mat.shader = shadowShader_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = whiteTex_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+        DrawMesh(mesh, shadowMat_, transform);
     } else if (pass == RenderPass::Outline) {
-        mat.shader = outlineShader_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = whiteTex_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+        DrawMesh(mesh, outlineMat_, transform);
     } else {
         const int useOverride = uniformOverride ? 1 : 0;
         const int terrainFlag = isTerrain ? 1 : 0;
@@ -945,17 +968,10 @@ void ShaderPipeline::DrawMeshPart(RenderPass pass,
         SetShaderValue(celShader_, locCelEmissive_, &em, SHADER_UNIFORM_FLOAT);
         SetShaderValue(celShader_, locCelIsTerrain_, &terrainFlag, SHADER_UNIFORM_INT);
 
-        mat.shader = celShader_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = textureOverride ? *textureOverride : whiteTex_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+        celMat_.maps[MATERIAL_MAP_DIFFUSE].texture = textureOverride ? *textureOverride : whiteTex_;
+        celMat_.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+        DrawMesh(mesh, celMat_, transform);
     }
-
-    DrawMesh(mesh, mat, transform);
-
-    // Clear borrowed handles so UnloadMaterial frees only its temporary maps array
-    mat.shader = Shader{};
-    mat.maps[MATERIAL_MAP_DIFFUSE].texture = Texture2D{};
-    UnloadMaterial(mat);
 }
 
 void ShaderPipeline::DrawMeshInstancedPart(RenderPass pass,
@@ -967,11 +983,8 @@ void ShaderPipeline::DrawMeshInstancedPart(RenderPass pass,
     if (!ready_ || mesh.vertexCount == 0 || !transforms || count <= 0) return;
     if (pass == RenderPass::Outline) return; // Skip outlines on dense foliage for mobile/PC 60 FPS
 
-    Material mat = LoadMaterialDefault();
     if (pass == RenderPass::Shadow) {
-        mat.shader = shadowInstancedShader_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = whiteTex_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+        DrawMeshInstanced(mesh, shadowInstMat_, transforms, count);
     } else {
         const int useOverride = uniformOverride ? 1 : 0;
         const int terrainFlag = 0;
@@ -985,16 +998,9 @@ void ShaderPipeline::DrawMeshInstancedPart(RenderPass pass,
         SetShaderValue(celInstancedShader_, locInstEmissive_, &em, SHADER_UNIFORM_FLOAT);
         SetShaderValue(celInstancedShader_, locInstIsTerrain_, &terrainFlag, SHADER_UNIFORM_INT);
 
-        mat.shader = celInstancedShader_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = whiteTex_;
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+        celInstMat_.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+        DrawMeshInstanced(mesh, celInstMat_, transforms, count);
     }
-
-    DrawMeshInstanced(mesh, mat, transforms, count);
-
-    mat.shader = Shader{};
-    mat.maps[MATERIAL_MAP_DIFFUSE].texture = Texture2D{};
-    UnloadMaterial(mat);
 }
 
 } // namespace ec

@@ -874,11 +874,11 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
         }
     }
 
-    // --- Interactive Settings Overlay (Graphics, HD-2D Sprites & App Updates) ---
+    // --- Interactive Settings Overlay (Graphics & App Updates) ---
     if (settings.open) {
         DrawRectangle(0, 0, sw, sh, {12, 8, 18, 155});
         const bool hasUpdate = settings.updater && settings.updater->HasUpdate();
-        const float panelH = hasUpdate ? 610.0f : 566.0f;
+        const float panelH = hasUpdate ? 548.0f : 504.0f;
         const Rectangle panel = {sw * 0.5f - 220.0f, sh * 0.5f - panelH * 0.5f, 440.0f, panelH};
         DrawRectangleRounded(panel, 0.06f, 8, {26, 20, 36, 245});
         DrawRectangleRoundedLinesEx(panel, 0.06f, 8, 2.0f, GOLD);
@@ -894,23 +894,20 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
                               party.HasAICompanions() ? "Co-Op AI Party [F2]: ON (3 Teammates)" : "Co-Op AI Party [F2]: OFF (Solo)",
                               {52, 84, 68, 235}, {72, 112, 92, 245}, GOLD, 13)) act.toggleAiParty = true;
         if (DrawFantasyButton({panel.x + 30.0f, panel.y + 132.0f, 380.0f, 34.0f},
-                              settings.hd2dSpritesEnabled ? "HD-2D Paper Chibi Sprites [F12]: ON" : "HD-2D Paper Chibi Sprites [F12]: OFF (3D Rig)",
-                              {84, 62, 108, 235}, {112, 82, 144, 245}, GOLD, 13)) act.toggleHd2dSprites = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 172.0f, 380.0f, 32.0f},
                               settings.touchHudEnabled ? "Touch Controls [F8]: ON" : "Touch Controls [F8]: OFF",
                               {64, 56, 92, 235}, {88, 76, 128, 245}, GOLD, 13)) act.toggleTouchHud = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 210.0f, 184.0f, 32.0f},
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 172.0f, 184.0f, 32.0f},
                               settings.fxaaEnabled ? "FXAA: ON" : "FXAA: OFF",
                               {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleFxaa = true;
-        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 210.0f, 184.0f, 32.0f},
+        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 172.0f, 184.0f, 32.0f},
                               settings.bloomEnabled ? "Bloom: ON" : "Bloom: OFF",
                               {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleBloom = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 248.0f, 380.0f, 32.0f},
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 210.0f, 380.0f, 32.0f},
                               settings.outlinesEnabled ? "3D Outlines: ON" : "3D Outlines: OFF",
                               {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleOutlines = true;
 
         // --- App Updates Section ---
-        const float uy = panel.y + 292.0f;
+        const float uy = panel.y + 256.0f;
         const float uBoxH = hasUpdate ? 182.0f : 138.0f;
         DrawRectangleRounded({panel.x + 24.0f, uy, 392.0f, uBoxH}, 0.08f, 6, {34, 28, 48, 235});
         DrawRectangleRoundedLinesEx({panel.x + 24.0f, uy, 392.0f, uBoxH}, 0.08f, 6, 1.4f, {236, 204, 128, 175});

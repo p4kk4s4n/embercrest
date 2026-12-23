@@ -57,7 +57,6 @@ struct HudActions {
     bool toggleFxaa      = false;
     bool toggleBloom     = false;
     bool toggleOutlines  = false;
-    bool toggleHd2dSprites = false;
     bool toggleAutoUpdate = false;
     bool checkUpdatesNow = false;
     bool installUpdate   = false;
@@ -76,7 +75,6 @@ struct HudSettingsState {
     bool fxaaEnabled     = true;
     bool bloomEnabled    = true;
     bool outlinesEnabled = true;
-    bool hd2dSpritesEnabled = true;
     GraphicsTier tier    = GraphicsTier::DesktopHigh;
     const char* tierName = "DesktopHigh";
     const Texture2D* worldMapTex = nullptr;

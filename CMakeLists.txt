@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(embercrest VERSION 1.1.0 LANGUAGES CXX)
+if (POLICY CMP0091)
+    cmake_policy(SET CMP0091 NEW)
+endif()
+# Link MSVC CRT statically (/MT) so embercrest.exe never crashes on older MSVCP140.dll versions
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+project(embercrest VERSION 1.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -83,7 +88,7 @@ endif()
 
 if (MSVC)
     target_compile_options(embercrest_core PRIVATE /W4 /permissive- /utf-8)
-    target_compile_definitions(embercrest_core PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX _USE_MATH_DEFINES)
+    target_compile_definitions(embercrest_core PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX _USE_MATH_DEFINES _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
 else()
     target_compile_options(embercrest_core PRIVATE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
 endif()
@@ -108,19 +113,22 @@ if (EC_IS_WEB)
     target_link_options(embercrest PRIVATE
         "-sUSE_GLFW=3"
         "-sWASM=1"
+        "-sINITIAL_MEMORY=64MB"
+        "-sSTACK_SIZE=5MB"
         "-sALLOW_MEMORY_GROWTH=1"
+        "-sASSERTIONS=1"
         "-sMAX_WEBGL_VERSION=2"
         "-sMIN_WEBGL_VERSION=2"
         "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/src/web/shell.html"
-        "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites@/assets/sprites"
+        "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets/portraits@/assets/portraits"
     )
 elseif (NOT ANDROID)
-    # Desktop: copy assets/sprites next to the compiled executable
+    # Desktop: copy tiny 128x128 HUD hero portraits next to the compiled executable
     add_custom_command(TARGET embercrest POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_SOURCE_DIR}/assets/sprites"
-            "$<TARGET_FILE_DIR:embercrest>/assets/sprites"
-        COMMENT "Copying HD-2D sprites to output directory"
+            "${CMAKE_SOURCE_DIR}/assets/portraits"
+            "$<TARGET_FILE_DIR:embercrest>/assets/portraits"
+        COMMENT "Copying HUD hero portraits to output directory"
     )
 endif()
 

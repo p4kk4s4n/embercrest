@@ -1,7 +1,6 @@
 #pragma once
 
 #include <atomic>
-#include <mutex>
 #include <string>
 
 #ifndef PLATFORM_WEB
@@ -65,9 +64,8 @@ private:
 
 #ifndef PLATFORM_WEB
     std::thread worker_;
-    std::mutex resultMutex_;
     std::atomic<bool> workerDone_{false};
-    bool workerOk_ = false;
+    bool workerOk_ = false;       // Written only by worker before workerDone_=true (release); read after join()/acquire
     std::string workerVersion_;
 #endif
 };

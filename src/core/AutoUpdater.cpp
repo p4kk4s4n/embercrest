@@ -207,12 +207,9 @@ void AutoUpdater::CheckNow() {
 #endif
         }
         const std::string tag = ExtractJsonStringField(body, "tag_name");
-        {
-            std::lock_guard<std::mutex> lock(resultMutex_);
-            workerOk_ = !tag.empty();
-            workerVersion_ = tag;
-        }
-        workerDone_.store(true);
+        workerOk_ = !tag.empty();
+        workerVersion_ = tag;
+        workerDone_.store(true, std::memory_order_release);
     });
 #endif
 }
@@ -281,16 +278,9 @@ void AutoUpdater::Update(float dt, bool isUserBusy) {
     }
 #else
     (void)isUserBusy;
-    if (checkInFlight_ && workerDone_.load()) {
-        bool ok = false;
-        std::string ver;
-        {
-            std::lock_guard<std::mutex> lock(resultMutex_);
-            ok = workerOk_;
-            ver = workerVersion_;
-        }
+    if (checkInFlight_ && workerDone_.load(std::memory_order_acquire)) {
         if (worker_.joinable()) worker_.join();
-        ApplyCheckResult(ok, ver);
+        ApplyCheckResult(workerOk_, workerVersion_);
     }
 #endif
 }

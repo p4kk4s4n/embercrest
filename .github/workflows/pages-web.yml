@@ -42,7 +42,7 @@ jobs:
           cp build-web/embercrest.js dist-web/
           cp build-web/embercrest.wasm dist-web/
           if [ -f build-web/embercrest.data ]; then cp build-web/embercrest.data dist-web/; fi
-          printf '{"version":"1.1.0","releasedAt":"%s","commit":"%s","repo":"%s"}\n' \
+          printf '{"version":"1.1.1","releasedAt":"%s","commit":"%s","repo":"%s"}\n' \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_SHA::7}" "${GITHUB_REPOSITORY}" > dist-web/version.json
           touch dist-web/.nojekyll
 

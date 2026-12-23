@@ -286,6 +286,11 @@ Sound SynthAudio::CreateSoundFromFloatPcm(const std::vector<float>& pcm, int sam
 
 bool SynthAudio::Init(const AudioCalibrationProfile& prof) {
     profile_ = prof;
+#if defined(PLATFORM_WEB)
+    // Defer WebAudio device initialization until the first user gesture (prevents startup stalls/errors on mobile browsers)
+    ready_ = false;
+    return true;
+#else
     if (!IsAudioDeviceReady()) {
         InitAudioDevice();
     }
@@ -314,12 +319,31 @@ bool SynthAudio::Init(const AudioCalibrationProfile& prof) {
 
     ready_ = true;
     return true;
+#endif
 }
 
 void SynthAudio::EnsureUnlockedOnGesture() {
 #if defined(PLATFORM_WEB)
     if (!ready_) {
-        Init(profile_);
+        if (!IsAudioDeviceReady()) InitAudioDevice();
+        if (IsAudioDeviceReady()) {
+            for (int i = 0; i < 3; ++i) {
+                musicSounds_[static_cast<size_t>(i)] = CreateSoundFromFloatPcm(
+                    SynthesizeMusicLoop(static_cast<MusicLayer>(i), profile_, AUDIO_SAMPLE_RATE), AUDIO_SAMPLE_RATE);
+                SetSoundVolume(musicSounds_[static_cast<size_t>(i)], (i == 0) ? musicVol_ : 0.0f);
+                PlaySound(musicSounds_[static_cast<size_t>(i)]);
+            }
+            for (int i = 0; i < static_cast<int>(SfxKind::Count); ++i) {
+                sfxSounds_[static_cast<size_t>(i)] = CreateSoundFromFloatPcm(
+                    SynthesizeSfx(static_cast<SfxKind>(i), profile_, AUDIO_SAMPLE_RATE), AUDIO_SAMPLE_RATE);
+            }
+            for (int i = 0; i < 3; ++i) {
+                voiceSounds_[static_cast<size_t>(i)] = CreateSoundFromFloatPcm(
+                    SynthesizeVoiceBlip(static_cast<VoiceRegisterKind>(i), 4, profile_, 700u + static_cast<uint32_t>(i) * 97u, AUDIO_SAMPLE_RATE),
+                    AUDIO_SAMPLE_RATE);
+            }
+            ready_ = true;
+        }
     }
     EM_ASM({
         try {
