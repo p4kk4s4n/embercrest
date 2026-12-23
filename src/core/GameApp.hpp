@@ -8,6 +8,7 @@
 #include "audio/SynthAudio.hpp"
 #include "combat/CombatSystem.hpp"
 #include "coop/PartySession.hpp"
+#include "core/AutoUpdater.hpp"
 #include "core/Config.hpp"
 #include "core/MathUtils.hpp"
 #include "core/SaveSystem.hpp"
@@ -16,9 +17,11 @@
 #include "entities/PlayerClass.hpp"
 #include "render/CameraRig.hpp"
 #include "render/ChibiRig.hpp"
+#include "render/ChibiSpriteRenderer.hpp"
 #include "render/ProceduralMesh.hpp"
 #include "render/RibbonTrail.hpp"
 #include "render/ShaderPipeline.hpp"
+#include "render/WorldTextures.hpp"
 #include "story/ProceduralDialogue.hpp"
 #include "story/VengeanceStoryManager.hpp"
 #include "ui/HudRenderer.hpp"
@@ -99,6 +102,7 @@ private:
     bool fxaaEnabled_ = true;
     bool bloomEnabled_ = true;
     bool outlinesEnabled_ = true;
+    bool hd2dSpritesEnabled_ = true;
     GraphicsTier activeTier_ = DefaultGraphicsTier();
 
     float globalTime_ = 0.0f;
@@ -133,6 +137,14 @@ private:
     MountSystem mounts_;
     TouchController touchCtrl_;
     TouchFrameOutput lastTouchOut_{};
+
+    // HD-2D Paper Chibi Sprite Renderer, Procedural 2D World Textures & Auto-Updater
+    ChibiSpriteRenderer sprites_;
+    WorldTextures worldTex_;
+    AutoUpdater updater_;
+    std::array<SpriteFlipState, 4> partyFlip_{};
+    std::array<SpriteFlipState, HERO_CLASS_COUNT> campfireFlip_{};
+    std::vector<SpriteFlipState> enemyFlip_;
 
     void PerformQuickSave();
     void PerformQuickLoad();

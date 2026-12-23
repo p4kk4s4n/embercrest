@@ -85,7 +85,8 @@ public:
     // Returns newly discovered settlement name if player entered one, else empty string
     std::string UpdateDiscovery(Vector3 playerPos);
     void GatherNearbyColliders(Vector3 playerPos, float maxDist, std::vector<ColliderAABB>& outBoxes) const;
-    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const;
+    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                const Texture2D* cottageTex = nullptr, const Texture2D* cobbleTex = nullptr) const;
 
     const std::vector<Settlement>& Settlements() const { return settlements_; }
     std::vector<Settlement>& SettlementsMutable()      { return settlements_; }

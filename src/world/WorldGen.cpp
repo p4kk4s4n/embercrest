@@ -580,7 +580,8 @@ void WorldGen::UpdateStreaming(Vector3 focusPos, int chunkRadius, int maxTreesPe
     }
 }
 
-void WorldGen::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const {
+void WorldGen::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                    const Texture2D* grassTex, const Texture2D* cobbleTex) const {
     if (!gpuReady_) return;
     (void)globalTime;
 
@@ -592,7 +593,7 @@ void WorldGen::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPo
         if (Dist2D(focusPos.x, focusPos.z, midX, midZ) > cullDist) continue;
 
         if (pass != RenderPass::Outline) {
-            pipeline.DrawMeshPart(pass, ch.mesh, MatrixIdentity(), WHITE, nullptr, nullptr, true);
+            pipeline.DrawMeshPart(pass, ch.mesh, MatrixIdentity(), WHITE, nullptr, grassTex, true);
         }
         if (!ch.oakMatrices.empty()) {
             pipeline.DrawMeshInstancedPart(pass, oakTreeMesh_, ch.oakMatrices.data(),
@@ -611,7 +612,7 @@ void WorldGen::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPo
         if (Dist2D(focusPos.x, focusPos.z, b.pos.x, b.pos.z) < BUILDING_DRAW_DIST) {
             pipeline.DrawMeshPart(pass, bridgeMesh_,
                                   MatrixFromPosYawScale(b.pos, b.yaw, {1.0f, 1.0f, 1.0f}),
-                                  WHITE, &ProceduralMesh::kMatStone);
+                                  WHITE, &ProceduralMesh::kMatStone, cobbleTex);
         }
     }
 

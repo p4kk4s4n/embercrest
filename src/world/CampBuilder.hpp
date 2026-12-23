@@ -48,7 +48,8 @@ public:
     void Shutdown();
 
     void GatherNearbyColliders(Vector3 playerPos, float maxDist, std::vector<ColliderAABB>& outBoxes) const;
-    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const;
+    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                const Texture2D* strongholdTex = nullptr) const;
 
     const std::vector<EnemyCamp>& Camps() const { return camps_; }
     std::vector<EnemyCamp>& CampsMutable()      { return camps_; }

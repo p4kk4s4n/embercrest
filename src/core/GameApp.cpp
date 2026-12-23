@@ -68,6 +68,9 @@ bool GameApp::Init(const LaunchOptions& opts) {
 
     pipeline_.Init(GetScreenWidth(), GetScreenHeight(), activeTier_);
     rigLib_.Init();
+    worldTex_.Init();
+    sprites_.Init();
+    updater_.Init(APP_VERSION);
     world_.InitGpuResources();
     settlements_.InitGpuResources();
     camps_.InitGpuResources();
@@ -317,11 +320,19 @@ void GameApp::UpdateCampfireScene(float dt) {
 }
 
 void GameApp::UpdateExploration(float dt) {
+    // Standard 3rd-person RPG mouse look: auto-lock pointer on gameplay click (when not in Touch HUD override or menus)
+    if (!cursorLocked_ && !touchCtrl_.ManualOverride() &&
+        !settingsOpen_ && !skillMenuOpen_ && !worldMapOpen_ && !journalOpen_ && dialogueNpcId_ < 0 &&
+        IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        DisableCursor();
+        cursorLocked_ = true;
+    }
+
     float dYaw = 0.0f, dPitch = 0.0f;
     if (cursorLocked_ || IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) {
         const Vector2 md = GetMouseDelta();
-        dYaw   = -md.x * 0.0065f;
-        dPitch =  md.y * 0.0052f;
+        dYaw   = -md.x * 0.0055f;
+        dPitch =  md.y * 0.0044f;
     }
     if (IsKeyDown(KEY_Z)) dYaw += dt * 2.1f;
     if (IsKeyDown(KEY_X)) dYaw -= dt * 2.1f;
@@ -417,13 +428,35 @@ void GameApp::UpdateExploration(float dt) {
         party_.StepParty(simTick_++, localIn, heightFn, WORLD_HALF_EXTENT - 45.0f, sdt);
     }
 
-    // Damage Stronghold Beast-Stockade Chain Pylons on melee swings nearby
+    // Damage Stronghold Beast-Stockade Chain Pylons on melee swings nearby & spawn HD-2D VFX burst
     if (cIn.lightAttackPressed || cIn.heavyAttackPressed) {
         audio_.PlaySfx(SfxKind::SwordSlash, 0.06f);
+        if (hd2dSpritesEnabled_ && sprites_.IsReady()) {
+            const auto& l0 = party_.Slots()[0];
+            sprites_.SpawnVfx(VfxSpriteKind::Slash,
+                              {l0.pos.x + std::sin(l0.yaw) * 1.8f, l0.pos.y + 1.2f, l0.pos.z + std::cos(l0.yaw) * 1.8f},
+                              cIn.heavyAttackPressed ? 3.2f : 2.5f, 0.28f, !partyFlip_[0].facingRight, WHITE);
+        }
         std::string pToast;
         if (mounts_.DamageChainPylons(ToVec3(party_.Slots()[0].pos), 5.2f, cIn.heavyAttackPressed ? 55.0f : 32.0f, pToast)) {
             audio_.PlaySfx(SfxKind::ParryPing, 0.08f);
             if (!pToast.empty()) ShowToast(pToast, 4.5f);
+        }
+    }
+    if (hd2dSpritesEnabled_ && sprites_.IsReady()) {
+        const auto& l0 = party_.Slots()[0];
+        const Vector3 fxPos{l0.pos.x + std::sin(l0.yaw) * 1.6f, l0.pos.y + 1.25f, l0.pos.z + std::cos(l0.yaw) * 1.6f};
+        if (cIn.parryTapPressed) sprites_.SpawnVfx(VfxSpriteKind::Parry, fxPos, 2.4f, 0.26f, false, GOLD);
+        if (cIn.skillPressed[0] || cIn.skillPressed[1] || cIn.skillPressed[2] || cIn.skillPressed[3]) {
+            const bool isHeal = (static_cast<HeroClassId>(l0.classId) == HeroClassId::SunCleric);
+            sprites_.SpawnVfx(isHeal ? VfxSpriteKind::Heal : VfxSpriteKind::Arcane,
+                              {l0.pos.x, l0.pos.y + 1.3f, l0.pos.z}, 3.1f, 0.42f, false, WHITE);
+        }
+        if (mounts_.CurrentMount() == ActiveMount::SkyDrake &&
+            (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || lastTouchOut_.attackHeld)) {
+            sprites_.SpawnVfx(VfxSpriteKind::Drakefire,
+                              {l0.pos.x + std::sin(l0.yaw) * 2.6f, l0.pos.y + 1.5f, l0.pos.z + std::cos(l0.yaw) * 2.6f},
+                              2.8f, 0.30f, !partyFlip_[0].facingRight, WHITE);
         }
     }
 
@@ -536,11 +569,16 @@ void GameApp::RenderScenePass(RenderPass pass) {
     const Vector3 focusPos = (mode_ == GameMode::PrologueCampfire) ? campfirePos_ : ToVec3(leader.pos);
 
     // Phase 4: Streamed 4 km x 4 km terrain chunks, river, bridges & GPU-instanced trees
-    world_.Render(pass, pipeline_, focusPos, globalTime_);
+    world_.Render(pass, pipeline_, focusPos, globalTime_,
+                  worldTex_.IsReady() ? &worldTex_.Grass() : nullptr,
+                  worldTex_.IsReady() ? &worldTex_.Cobble() : nullptr);
     // Phase 4: 9 Villages across 3 tiers
-    settlements_.Render(pass, pipeline_, focusPos, globalTime_);
+    settlements_.Render(pass, pipeline_, focusPos, globalTime_,
+                        worldTex_.IsReady() ? &worldTex_.Cottage() : nullptr,
+                        worldTex_.IsReady() ? &worldTex_.Cobble() : nullptr);
     // Phase 4: Distance-scaled Ashfang camps & full multi-courtyard Ashfang Stronghold
-    camps_.Render(pass, pipeline_, focusPos, globalTime_);
+    camps_.Render(pass, pipeline_, focusPos, globalTime_,
+                  worldTex_.IsReady() ? &worldTex_.Stronghold() : nullptr);
 
     // Oakhaven Ruins & Campfire at SW starter valley
     if (Dist2D(focusPos.x, focusPos.z, campfirePos_.x, campfirePos_.z) < BUILDING_DRAW_DIST) {
@@ -568,18 +606,23 @@ void GameApp::RenderScenePass(RenderPass pass) {
     }
 
     // Phase 6: Chibi Warhorse, Ember-Teal Sky-Drake & Beast-Stockade Chain Pylons
-    mounts_.Render(pass, pipeline_, pipeline_.RibbonShader(), globalTime_);
+    // (When HD-2D sprites are active, 3D mount rig is hidden & replaced by HD-2D mount billboard after 3D pass)
+    if (!(hd2dSpritesEnabled_ && sprites_.IsReady() && mounts_.IsMounted())) {
+        mounts_.Render(pass, pipeline_, pipeline_.RibbonShader(), globalTime_);
+    }
 
     // Phase 5: Living village quest-giving NPCs & overhead ! / ? quest beacons
     for (const auto& npc : npcs_.Npcs()) {
         if (Dist2D(focusPos.x, focusPos.z, npc.pos.x, npc.pos.z) > BUILDING_DRAW_DIST) continue;
+        if (hd2dSpritesEnabled_ && sprites_.IsReady() && sprites_.HasNpc(static_cast<int>(npc.archetype))) continue;
         rigLib_.DrawNpc(pass, pipeline_, npc.rig, static_cast<int>(npc.archetype),
                         static_cast<int>(npc.beacon), globalTime_);
     }
 
-    // Chibi characters & all 6 Ashfang Legion enemy tiers
+    // Chibi characters & all 6 Ashfang Legion enemy tiers (3D procedural rig fallback when HD-2D sprites off/missing)
     if (mode_ == GameMode::PrologueCampfire) {
         for (int i = 0; i < HERO_CLASS_COUNT; ++i) {
+            if (hd2dSpritesEnabled_ && sprites_.IsReady() && sprites_.HasHero(i)) continue;
             const auto clsId = static_cast<HeroClassId>(i);
             rigLib_.DrawCharacter(pass, pipeline_, GetHeroClassDef(clsId),
                                   campfireRigs_[static_cast<size_t>(i)], globalTime_,
@@ -589,6 +632,8 @@ void GameApp::RenderScenePass(RenderPass pass) {
         for (int i = 0; i < 4; ++i) {
             const PartyMemberSlot& s = party_.Slots()[static_cast<size_t>(i)];
             if (s.mode == PartySlotMode::Open) continue;
+            if (i == 0 && hd2dSpritesEnabled_ && sprites_.IsReady() && mounts_.IsMounted()) continue;
+            if (hd2dSpritesEnabled_ && sprites_.IsReady() && sprites_.HasHero(s.classId)) continue;
             rigLib_.DrawCharacter(pass, pipeline_, GetHeroClassDef(s.classId),
                                   partyRigs_[static_cast<size_t>(i)], globalTime_,
                                   combat_.HeroStates()[static_cast<size_t>(i)].weaponId);
@@ -596,6 +641,7 @@ void GameApp::RenderScenePass(RenderPass pass) {
         for (const auto& r : combat_.Raiders()) {
             if (r.state == RaiderState::Dead) continue;
             if (r.campId != -1 && Dist2D(leader.pos.x, leader.pos.z, r.pos.x, r.pos.z) > ENEMY_STREAM_RADIUS) continue;
+            if (hd2dSpritesEnabled_ && sprites_.IsReady() && sprites_.HasEnemy(static_cast<int>(r.tier))) continue;
             rigLib_.DrawAshfangEnemy(pass, pipeline_, r.rig, static_cast<int>(r.tier),
                                      static_cast<int>(r.telegraph), r.enraged, r.bossPhase,
                                      r.scale, globalTime_);
@@ -656,6 +702,21 @@ void GameApp::ApplyHudActions(const HudActions& act) {
     }
     if (act.toggleDiagPanel) diagPanelOpen_ = !diagPanelOpen_;
     if (act.toggleTouchHud) touchCtrl_.ToggleManualOverride();
+    if (act.toggleHd2dSprites) {
+        hd2dSpritesEnabled_ = !hd2dSpritesEnabled_;
+        ShowToast(hd2dSpritesEnabled_ ? "HD-2D Paper Chibi Sprites [F12]: ON" : "HD-2D Paper Chibi Sprites [F12]: OFF (3D Rigs)", 2.4f);
+    }
+    if (act.toggleAutoUpdate) {
+        updater_.ToggleAutoUpdate();
+        ShowToast(updater_.IsAutoUpdateEnabled() ? "Auto-Update: ON" : "Auto-Update: OFF", 2.0f);
+    }
+    if (act.checkUpdatesNow) {
+        updater_.CheckNow();
+        ShowToast("Checking for updates...", 2.0f);
+    }
+    if (act.installUpdate) {
+        updater_.InstallOrOpenUpdate();
+    }
     if (act.toggleMute) audio_.ToggleMute();
     if (act.diagForceLayer >= 0) manualLayerOverride_ = act.diagForceLayer;
     if (act.diagPlaySfx >= 0) audio_.PlaySfx(static_cast<SfxKind>(act.diagPlaySfx), 0.04f);
@@ -833,6 +894,7 @@ void GameApp::UpdateDrawFrame() {
     if (IsKeyPressed(KEY_F7)) { PerformQuickLoad(); }
     if (IsKeyPressed(KEY_F8)) {
         touchCtrl_.ToggleManualOverride();
+        if (touchCtrl_.ManualOverride() && cursorLocked_) { EnableCursor(); cursorLocked_ = false; }
         ShowToast(touchCtrl_.ManualOverride() ? "Touch HUD [F8]: ON" : "Touch HUD [F8]: OFF", 2.0f);
     }
     if (IsKeyPressed(KEY_F9)) { audio_.ToggleMute(); ShowToast(audio_.IsMuted() ? "Audio Muted" : "Audio Unmuted"); }
@@ -853,11 +915,18 @@ void GameApp::UpdateDrawFrame() {
         pipeline_.SetDebugView(nextView);
         ShowToast(std::string("Debug View [F11]: ") + ShaderPipeline::DebugViewName(nextView), 2.4f);
     }
+    if (IsKeyPressed(KEY_F12)) {
+        hd2dSpritesEnabled_ = !hd2dSpritesEnabled_;
+        ShowToast(hd2dSpritesEnabled_ ? "HD-2D Paper Chibi Sprites [F12]: ON" : "HD-2D Paper Chibi Sprites [F12]: OFF (3D Rigs)", 2.4f);
+    }
 
     const float rawDt = GetFrameTime();
     const float dt = (rawDt > MAX_FRAME_DT) ? MAX_FRAME_DT : rawDt;
     globalTime_ += dt;
     if (toastTimer_ > 0.0f) toastTimer_ = std::max(0.0f, toastTimer_ - dt);
+    const bool uiBusy = settingsOpen_ || skillMenuOpen_ || worldMapOpen_ || journalOpen_ || (dialogueNpcId_ >= 0);
+    updater_.Update(dt, uiBusy);
+    sprites_.UpdateVfx(dt);
 
     // Phase 7: Unlock WebAudio on first user gesture & sample multi-touch virtual controller
     if (GetTouchPointCount() > 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || GetKeyPressed() > 0) {
@@ -1002,6 +1071,72 @@ void GameApp::UpdateDrawFrame() {
     if (outlinesEnabled_) {
         RenderScenePass(RenderPass::Outline);
     }
+    // HD-2D Paper Chibi Sprites (bottom-pivoted depth-tested billboards + contact shadows + VFX)
+    if (hd2dSpritesEnabled_ && sprites_.IsReady()) {
+        sprites_.SetFrameUniforms(sunDir, fogRgb, pipeline_.LastFogStart(), pipeline_.LastFogEnd());
+        const PartyMemberSlot& ldr = party_.Slots()[0];
+        const Vector3 fPos = (mode_ == GameMode::PrologueCampfire) ? campfirePos_ : ToVec3(ldr.pos);
+
+        if (mode_ == GameMode::PrologueCampfire) {
+            for (int i = 0; i < HERO_CLASS_COUNT; ++i) {
+                const float arc = -1.22f + static_cast<float>(i) * 0.488f;
+                const bool isSel = (i == selectedClass_);
+                const float dist = isSel ? 2.45f : 3.35f;
+                const float hx = campfirePos_.x + std::sin(arc) * dist;
+                const float hz = campfirePos_.z + std::cos(arc) * dist;
+                const float hy = world_.SampleHeight(hx, hz);
+                const bool flip = (hx > campfirePos_.x);
+                sprites_.DrawHero(activeCam, i, {hx, hy, hz}, hy,
+                                  campfireRigs_[static_cast<size_t>(i)], flip, 1.0f, globalTime_);
+            }
+        } else {
+            // NPCs
+            for (const auto& npc : npcs_.Npcs()) {
+                if (Dist2D(fPos.x, fPos.z, npc.pos.x, npc.pos.z) > BUILDING_DRAW_DIST) continue;
+                if (!sprites_.HasNpc(static_cast<int>(npc.archetype))) continue;
+                sprites_.DrawNpc(activeCam, static_cast<int>(npc.archetype), npc.pos,
+                                 world_.SampleHeight(npc.pos.x, npc.pos.z), false, globalTime_);
+            }
+            // Active Mount (Warhorse / Sky-Drake)
+            if (mounts_.IsMounted()) {
+                const Vector3 mp = mounts_.MountPos();
+                const float gy = world_.SampleHeight(mp.x, mp.z);
+                const Vector3 mv{std::sin(ldr.yaw) * mounts_.Speed(), 0.0f, std::cos(ldr.yaw) * mounts_.Speed()};
+                const float sqX = ChibiSpriteRenderer::UpdateFlipState(partyFlip_[0], mv, activeCam, dt);
+                const int slotIdx = (mounts_.CurrentMount() == ActiveMount::Horse) ? 1 : 4;
+                const float hop = mounts_.IsAirborne() ? (std::sin(globalTime_ * 7.5f) * 0.16f) : (std::fabs(std::sin(mounts_.GaitPhase())) * 0.18f);
+                const float rock = mounts_.IsAirborne() ? (mounts_.Pitch() * 0.35f) : (std::sin(mounts_.GaitPhase() * 2.0f) * 0.06f);
+                sprites_.DrawMount(activeCam, slotIdx, mp, gy, mounts_.CurrentMount() == ActiveMount::SkyDrake ? 3.55f : 2.95f,
+                                   !partyFlip_[0].facingRight, rock, mounts_.BankRoll() * 0.45f, hop, globalTime_);
+                (void)sqX;
+            }
+            // Party Heroes
+            for (int i = 0; i < 4; ++i) {
+                const PartyMemberSlot& s = party_.Slots()[static_cast<size_t>(i)];
+                if (s.mode == PartySlotMode::Open) continue;
+                if (i == 0 && mounts_.IsMounted()) continue;
+                if (!sprites_.HasHero(s.classId)) continue;
+                const Vector3 mv{std::sin(s.yaw) * s.moveSpeedNorm * 6.0f, 0.0f, std::cos(s.yaw) * s.moveSpeedNorm * 6.0f};
+                const float sqX = ChibiSpriteRenderer::UpdateFlipState(partyFlip_[static_cast<size_t>(i)], mv, activeCam, dt);
+                sprites_.DrawHero(activeCam, s.classId, ToVec3(s.pos), world_.SampleHeight(s.pos.x, s.pos.z),
+                                  partyRigs_[static_cast<size_t>(i)], !partyFlip_[static_cast<size_t>(i)].facingRight, sqX, globalTime_);
+            }
+            // Enemies
+            if (enemyFlip_.size() < combat_.Raiders().size()) enemyFlip_.resize(combat_.Raiders().size());
+            for (size_t ei = 0; ei < combat_.Raiders().size(); ++ei) {
+                const auto& r = combat_.Raiders()[ei];
+                if (r.state == RaiderState::Dead) continue;
+                if (r.campId != -1 && Dist2D(ldr.pos.x, ldr.pos.z, r.pos.x, r.pos.z) > ENEMY_STREAM_RADIUS) continue;
+                if (!sprites_.HasEnemy(static_cast<int>(r.tier))) continue;
+                const Vector3 emv{std::sin(r.yaw) * 2.0f, 0.0f, std::cos(r.yaw) * 2.0f};
+                const float esq = ChibiSpriteRenderer::UpdateFlipState(enemyFlip_[ei], emv, activeCam, dt);
+                sprites_.DrawEnemy(activeCam, static_cast<int>(r.tier), r.pos, world_.SampleHeight(r.pos.x, r.pos.z),
+                                   r.rig, static_cast<int>(r.telegraph), r.scale, !enemyFlip_[ei].facingRight, esq, globalTime_);
+            }
+            // Soft alpha-blended HD-2D VFX sprite bursts (slash, parry, arcane, heal, drakefire, telegraph)
+            sprites_.RenderVfx(activeCam);
+        }
+    }
     // Campfire embers & rising Oakhaven smoke puffs
     for (const auto& sp : smokePuffs_) {
         const float life = ClampF(1.0f - (sp.age / sp.maxAge), 0.0f, 1.0f);
@@ -1048,9 +1183,9 @@ void GameApp::UpdateDrawFrame() {
         const NpcUnit* nearNpc = npcs_.FindNearestInteractable(ToVec3(l.pos), 5.5f);
         const HudSettingsState hs{
             settingsOpen_, skillMenuOpen_, worldMapOpen_, journalOpen_, diagPanelOpen_, touchCtrl_.IsActive(), subtitlesEnabled_, dialogueNpcId_,
-            fxaaEnabled_, bloomEnabled_, outlinesEnabled_,
+            fxaaEnabled_, bloomEnabled_, outlinesEnabled_, hd2dSpritesEnabled_,
             activeTier_, pipeline_.Quality().name, &worldMapTex_, &settlements_.Settlements(),
-            &camps_.Camps(), &npcs_, &story_, &dialogue_, &audio_, &mounts_, nearNpc, toastText_.c_str(), ClampF(toastTimer_, 0.0f, 1.0f),
+            &camps_.Camps(), &npcs_, &story_, &dialogue_, &audio_, &mounts_, &sprites_, &updater_, nearNpc, toastText_.c_str(), ClampF(toastTimer_, 0.0f, 1.0f),
             world_.ResidentChunkCount(), world_.ActiveTreeInstanceCount(),
             pipeline_.GetDebugView(), activeCam.position, pipeline_.LastFogStart(), pipeline_.LastFogEnd()
         };
@@ -1089,6 +1224,9 @@ void GameApp::Shutdown() {
     }
     if (meadowTex_.id > 0) UnloadTexture(meadowTex_);
     if (worldMapTex_.id > 0) UnloadTexture(worldMapTex_);
+    updater_.Shutdown();
+    sprites_.Shutdown();
+    worldTex_.Shutdown();
     mounts_.Shutdown();
     audio_.Shutdown();
     camps_.Shutdown();

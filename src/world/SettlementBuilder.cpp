@@ -558,7 +558,8 @@ void SettlementBuilder::GatherNearbyColliders(Vector3 playerPos, float maxDist, 
     }
 }
 
-void SettlementBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const {
+void SettlementBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                               const Texture2D* cottageTex, const Texture2D* cobbleTex) const {
     if (!gpuReady_) return;
     (void)globalTime;
     for (const auto& s : settlements_) {
@@ -583,9 +584,27 @@ void SettlementBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector
                 default: break;
             }
             if (!mesh || mesh->vertexCount == 0) continue;
+            const Texture2D* texOv = nullptr;
+            switch (b.kind) {
+                case BuildingKind::Cottage:
+                case BuildingKind::Longhouse:
+                case BuildingKind::Stables:
+                case BuildingKind::GuildHall:
+                    texOv = cottageTex;
+                    break;
+                case BuildingKind::StoneWallSeg:
+                case BuildingKind::Gatehouse:
+                case BuildingKind::Well:
+                case BuildingKind::Watchtower:
+                case BuildingKind::DragonRoost:
+                    texOv = cobbleTex;
+                    break;
+                default:
+                    break;
+            }
             pipeline.DrawMeshPart(pass, *mesh,
                                   MatrixFromPosYawScale(b.pos, b.yaw, {b.scale, b.scale, b.scale}),
-                                  b.tint);
+                                  b.tint, nullptr, texOv);
         }
     }
 }

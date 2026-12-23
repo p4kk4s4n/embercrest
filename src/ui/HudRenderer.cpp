@@ -31,10 +31,24 @@ void HudRenderer::DrawBar(float x, float y, float w, float h, float ratio, Color
     DrawRectangleRoundedLinesEx({x, y, w, h}, 0.45f, 6, 1.2f, {235, 212, 162, 165});
 }
 
-void HudRenderer::DrawChibiPortraitBadge(float cx, float cy, float radius, const PlayerClassDef& cls) {
+void HudRenderer::DrawChibiPortraitBadge(float cx, float cy, float radius, const PlayerClassDef& cls,
+                                         const Texture2D* portrait) {
     const ChibiClassStyle& st = cls.style;
     DrawCircle(static_cast<int>(cx), static_cast<int>(cy), radius + 4.0f, {218, 184, 108, 255});
     DrawCircle(static_cast<int>(cx), static_cast<int>(cy), radius, {32, 38, 54, 245});
+
+    if (portrait && portrait->id > 0 && portrait->width > 0 && portrait->height > 0) {
+        // Crop upper-body / head region neatly into the medallion badge
+        const float srcH = static_cast<float>(portrait->height) * 0.60f;
+        const float srcW = static_cast<float>(portrait->width);
+        const float sq = std::min(srcW, srcH);
+        const Rectangle src{(srcW - sq) * 0.5f, 0.0f, sq, sq};
+        const float pad = radius * 0.90f;
+        const Rectangle dst{cx - pad, cy - pad, pad * 2.0f, pad * 2.0f};
+        DrawTexturePro(*portrait, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
+        DrawCircleLines(static_cast<int>(cx), static_cast<int>(cy), radius + 4.0f, {255, 234, 162, 255});
+        return;
+    }
 
     DrawCircle(static_cast<int>(cx), static_cast<int>(cy + radius * 0.58f), radius * 0.52f, st.torsoColor);
     DrawCircle(static_cast<int>(cx), static_cast<int>(cy - radius * 0.02f), radius * 0.44f, st.skinColor);
@@ -56,7 +70,7 @@ void HudRenderer::DrawChibiPortraitBadge(float cx, float cy, float radius, const
     DrawCircleLines(static_cast<int>(cx), static_cast<int>(cy), radius + 4.0f, {255, 234, 162, 255});
 }
 
-void HudRenderer::DrawRoleIcon(Rectangle box, const PlayerClassDef& cls) {
+void HudRenderer::DrawRoleIcon(Rectangle box, const PlayerClassDef& cls, const Texture2D* portrait) {
     Color bg = {52, 46, 62, 235};
     switch (cls.role) {
         case PartyRole::Tank:     bg = {44, 86, 152, 240}; break;
@@ -68,6 +82,16 @@ void HudRenderer::DrawRoleIcon(Rectangle box, const PlayerClassDef& cls) {
     }
     DrawRectangleRounded(box, 0.22f, 6, bg);
     DrawRectangleRoundedLinesEx(box, 0.22f, 6, 1.5f, {245, 214, 136, 220});
+
+    if (portrait && portrait->id > 0 && portrait->width > 0 && portrait->height > 0) {
+        const float srcH = static_cast<float>(portrait->height) * 0.56f;
+        const float srcW = static_cast<float>(portrait->width);
+        const float sq = std::min(srcW, srcH);
+        const Rectangle src{(srcW - sq) * 0.5f, 0.0f, sq, sq};
+        const Rectangle dst{box.x + 2.0f, box.y + 2.0f, box.width - 4.0f, box.height - 4.0f};
+        DrawTexturePro(*portrait, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
+        return;
+    }
 
     const float cx = box.x + box.width * 0.5f;
     const float cy = box.y + box.height * 0.5f;
@@ -261,7 +285,8 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
     }
 
     // --- Top-Left: Circular Portrait Medallion + HP / Stamina / Mana / XP ---
-    DrawChibiPortraitBadge(52.0f, 52.0f, 32.0f, lDef);
+    const Texture2D* heroPort = settings.sprites ? settings.sprites->GetHeroTexture(leader.classId) : nullptr;
+    DrawChibiPortraitBadge(52.0f, 52.0f, 32.0f, lDef, heroPort);
     DrawRectangleRounded({24.0f, 82.0f, 56.0f, 20.0f}, 0.45f, 6, {28, 24, 34, 240});
     DrawRectangleRoundedLinesEx({24.0f, 82.0f, 56.0f, 20.0f}, 0.45f, 6, 1.5f, GOLD);
     const char* lvTxt = TextFormat("LV %d", leader.level);
@@ -282,7 +307,8 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
         const float sy = 118.0f + static_cast<float>(i - 1) * 52.0f;
         DrawRectangleRounded({18.0f, sy, 188.0f, 44.0f}, 0.18f, 6,
                              slot.mode == PartySlotMode::Open ? Color{26, 22, 34, 165} : Color{28, 24, 38, 220});
-        DrawRoleIcon({22.0f, sy + 4.0f, 36.0f, 36.0f}, cls);
+        DrawRoleIcon({22.0f, sy + 4.0f, 36.0f, 36.0f}, cls,
+                     settings.sprites ? settings.sprites->GetHeroTexture(slot.classId) : nullptr);
         DrawText(cls.shortRoleTag, 66, static_cast<int>(sy + 5), 14, RAYWHITE);
         if (slot.mode == PartySlotMode::Open) {
             DrawText("[Open]", 66, static_cast<int>(sy + 23), 12, {202, 200, 208, 210});
@@ -848,40 +874,76 @@ HudActions HudRenderer::DrawExplorationHud(const Camera3D& cam,
         }
     }
 
-    // --- Interactive Settings Overlay ---
+    // --- Interactive Settings Overlay (Graphics, HD-2D Sprites & App Updates) ---
     if (settings.open) {
         DrawRectangle(0, 0, sw, sh, {12, 8, 18, 155});
-        const Rectangle panel = {sw * 0.5f - 220.0f, sh * 0.5f - 207.0f, 440.0f, 414.0f};
-        DrawRectangleRounded(panel, 0.08f, 8, {26, 20, 36, 245});
-        DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 2.0f, GOLD);
+        const bool hasUpdate = settings.updater && settings.updater->HasUpdate();
+        const float panelH = hasUpdate ? 610.0f : 566.0f;
+        const Rectangle panel = {sw * 0.5f - 220.0f, sh * 0.5f - panelH * 0.5f, 440.0f, panelH};
+        DrawRectangleRounded(panel, 0.06f, 8, {26, 20, 36, 245});
+        DrawRectangleRoundedLinesEx(panel, 0.06f, 8, 2.0f, GOLD);
 
-        const char* heading = "SETTINGS & PARTY";
+        const char* heading = "SETTINGS & UPDATES";
         DrawText(heading, static_cast<int>(panel.x + (panel.width - MeasureText(heading, 20)) * 0.5f),
-                 static_cast<int>(panel.y + 18), 20, GOLD);
+                 static_cast<int>(panel.y + 16), 20, GOLD);
 
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 58.0f, 380.0f, 38.0f},
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 52.0f, 380.0f, 34.0f},
                               TextFormat("Tier: %s", settings.tierName),
                               {48, 66, 98, 235}, {68, 92, 134, 245}, GOLD, 13)) act.toggleTier = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 104.0f, 380.0f, 36.0f},
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 92.0f, 380.0f, 34.0f},
                               party.HasAICompanions() ? "Co-Op AI Party [F2]: ON (3 Teammates)" : "Co-Op AI Party [F2]: OFF (Solo)",
-                              {52, 84, 68, 235}, {72, 112, 92, 245}, GOLD, 14)) act.toggleAiParty = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 148.0f, 380.0f, 34.0f},
+                              {52, 84, 68, 235}, {72, 112, 92, 245}, GOLD, 13)) act.toggleAiParty = true;
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 132.0f, 380.0f, 34.0f},
+                              settings.hd2dSpritesEnabled ? "HD-2D Paper Chibi Sprites [F12]: ON" : "HD-2D Paper Chibi Sprites [F12]: OFF (3D Rig)",
+                              {84, 62, 108, 235}, {112, 82, 144, 245}, GOLD, 13)) act.toggleHd2dSprites = true;
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 172.0f, 380.0f, 32.0f},
                               settings.touchHudEnabled ? "Touch Controls [F8]: ON" : "Touch Controls [F8]: OFF",
-                              {64, 56, 92, 235}, {88, 76, 128, 245}, GOLD, 14)) act.toggleTouchHud = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 190.0f, 380.0f, 34.0f},
-                              settings.fxaaEnabled ? "FXAA Anti-Aliasing: ON" : "FXAA Anti-Aliasing: OFF",
-                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleFxaa = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 232.0f, 380.0f, 34.0f},
-                              settings.bloomEnabled ? "Subtle Bloom: ON" : "Subtle Bloom: OFF",
-                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleBloom = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 274.0f, 380.0f, 34.0f},
-                              settings.outlinesEnabled ? "Inverted-Hull Outlines: ON" : "Inverted-Hull Outlines: OFF",
-                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 14)) act.toggleOutlines = true;
-        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 320.0f, 184.0f, 36.0f}, "Campfire Select",
+                              {64, 56, 92, 235}, {88, 76, 128, 245}, GOLD, 13)) act.toggleTouchHud = true;
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 210.0f, 184.0f, 32.0f},
+                              settings.fxaaEnabled ? "FXAA: ON" : "FXAA: OFF",
+                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleFxaa = true;
+        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 210.0f, 184.0f, 32.0f},
+                              settings.bloomEnabled ? "Bloom: ON" : "Bloom: OFF",
+                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleBloom = true;
+        if (DrawFantasyButton({panel.x + 30.0f, panel.y + 248.0f, 380.0f, 32.0f},
+                              settings.outlinesEnabled ? "3D Outlines: ON" : "3D Outlines: OFF",
+                              {46, 48, 66, 235}, {68, 72, 98, 245}, GOLD, 13)) act.toggleOutlines = true;
+
+        // --- App Updates Section ---
+        const float uy = panel.y + 292.0f;
+        const float uBoxH = hasUpdate ? 182.0f : 138.0f;
+        DrawRectangleRounded({panel.x + 24.0f, uy, 392.0f, uBoxH}, 0.08f, 6, {34, 28, 48, 235});
+        DrawRectangleRoundedLinesEx({panel.x + 24.0f, uy, 392.0f, uBoxH}, 0.08f, 6, 1.4f, {236, 204, 128, 175});
+        DrawText("APP UPDATES", static_cast<int>(panel.x + 38), static_cast<int>(uy + 10), 14, GOLD);
+
+        const char* instVer = settings.updater ? settings.updater->InstalledVersion().c_str() : APP_VERSION;
+        const std::string latestStr = (settings.updater && !settings.updater->LatestVersion().empty())
+            ? settings.updater->LatestVersion() : (settings.updater ? settings.updater->StatusLabel() : "Unknown");
+        const std::string stLabel = settings.updater ? settings.updater->StatusLabel() : "Unavailable";
+        DrawText(TextFormat("Installed: v%s  |  Latest: %s", instVer, latestStr.c_str()),
+                 static_cast<int>(panel.x + 38), static_cast<int>(uy + 30), 12, RAYWHITE);
+        DrawText(TextFormat("Status: %s (auto-check every 15m)", stLabel.c_str()),
+                 static_cast<int>(panel.x + 38), static_cast<int>(uy + 48), 11,
+                 hasUpdate ? Color{128, 248, 168, 255} : LIGHTGRAY);
+
+        const bool autoOn = settings.updater && settings.updater->IsAutoUpdateEnabled();
+        if (DrawFantasyButton({panel.x + 36.0f, uy + 70.0f, 368.0f, 30.0f},
+                              autoOn ? "Auto-Update: ON (Safe on Idle / Next Load)" : "Auto-Update: OFF (Manual Only)",
+                              autoOn ? Color{48, 86, 62, 235} : Color{72, 52, 58, 235},
+                              {72, 118, 88, 245}, GOLD, 12)) act.toggleAutoUpdate = true;
+        if (DrawFantasyButton({panel.x + 36.0f, uy + 106.0f, 368.0f, 28.0f}, "Check for Updates Now",
+                              {52, 72, 108, 235}, {76, 102, 148, 245}, GOLD, 12)) act.checkUpdatesNow = true;
+        if (hasUpdate) {
+            if (DrawFantasyButton({panel.x + 36.0f, uy + 140.0f, 368.0f, 32.0f}, "Install / Download Update",
+                                  {46, 134, 72, 245}, {68, 174, 98, 255}, GOLD, 13)) act.installUpdate = true;
+        }
+
+        const float by = uy + uBoxH + 14.0f;
+        if (DrawFantasyButton({panel.x + 30.0f, by, 184.0f, 34.0f}, "Campfire Select",
                               {138, 82, 42, 235}, {178, 108, 56, 245}, GOLD, 14)) act.returnCampfire = true;
-        if (DrawFantasyButton({panel.x + 226.0f, panel.y + 320.0f, 184.0f, 36.0f}, "Resume",
+        if (DrawFantasyButton({panel.x + 226.0f, by, 184.0f, 34.0f}, "Resume",
                               {52, 118, 68, 235}, {72, 148, 92, 245}, GOLD, 14)) act.toggleSettings = true;
-        if (DrawFantasyButton({panel.x + 120.0f, panel.y + 364.0f, 200.0f, 34.0f}, "Quit Game",
+        if (DrawFantasyButton({panel.x + 120.0f, by + 42.0f, 200.0f, 32.0f}, "Quit Game",
                               {138, 46, 48, 235}, {178, 62, 64, 245}, GOLD, 14)) act.quitGame = true;
     }
 

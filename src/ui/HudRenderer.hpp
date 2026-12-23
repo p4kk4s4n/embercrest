@@ -6,10 +6,12 @@
 #include "audio/SynthAudio.hpp"
 #include "combat/CombatSystem.hpp"
 #include "coop/PartySession.hpp"
+#include "core/AutoUpdater.hpp"
 #include "core/Config.hpp"
 #include "entities/MountSystem.hpp"
 #include "entities/NPCQuestGiver.hpp"
 #include "entities/PlayerClass.hpp"
+#include "render/ChibiSpriteRenderer.hpp"
 #include "story/ProceduralDialogue.hpp"
 #include "story/VengeanceStoryManager.hpp"
 #include "world/CampBuilder.hpp"
@@ -55,6 +57,10 @@ struct HudActions {
     bool toggleFxaa      = false;
     bool toggleBloom     = false;
     bool toggleOutlines  = false;
+    bool toggleHd2dSprites = false;
+    bool toggleAutoUpdate = false;
+    bool checkUpdatesNow = false;
+    bool installUpdate   = false;
     bool quitGame        = false;
 };
 
@@ -70,6 +76,7 @@ struct HudSettingsState {
     bool fxaaEnabled     = true;
     bool bloomEnabled    = true;
     bool outlinesEnabled = true;
+    bool hd2dSpritesEnabled = true;
     GraphicsTier tier    = GraphicsTier::DesktopHigh;
     const char* tierName = "DesktopHigh";
     const Texture2D* worldMapTex = nullptr;
@@ -80,6 +87,8 @@ struct HudSettingsState {
     const ProceduralDialogueEngine* dialogue = nullptr;
     const SynthAudio* audio = nullptr;
     const MountSystem* mounts = nullptr;
+    const ChibiSpriteRenderer* sprites = nullptr;
+    const AutoUpdater* updater = nullptr;
     const NpcUnit* nearbyNpc = nullptr;
     const char* toastText = "";
     float toastAlpha = 0.0f;
@@ -111,8 +120,10 @@ private:
     static bool DrawFantasyButton(Rectangle rect, const char* label, Color bg, Color hover,
                                   Color border = {245, 212, 128, 220}, int fontSize = 15);
     static void DrawBar(float x, float y, float w, float h, float ratio, Color fill, Color bg);
-    static void DrawChibiPortraitBadge(float cx, float cy, float radius, const PlayerClassDef& cls);
-    static void DrawRoleIcon(Rectangle box, const PlayerClassDef& cls);
+    static void DrawChibiPortraitBadge(float cx, float cy, float radius, const PlayerClassDef& cls,
+                                       const Texture2D* portrait = nullptr);
+    static void DrawRoleIcon(Rectangle box, const PlayerClassDef& cls,
+                             const Texture2D* portrait = nullptr);
 };
 
 } // namespace ec

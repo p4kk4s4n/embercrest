@@ -7,6 +7,7 @@
 #include "combat/SkillTree.hpp"
 #include "combat/WeaponCatalog.hpp"
 #include "coop/PartySession.hpp"
+#include "core/AutoUpdater.hpp"
 #include "core/Config.hpp"
 #include "core/MathUtils.hpp"
 #include "entities/EnemyAI.hpp"
@@ -264,6 +265,14 @@ void TestPhase7TouchControllerMultiTouch() {
     const auto o2 = tc.UpdateFromPoints(f2, 1280, 720, false, true, true, ec::FIXED_DT);
     Check(o2.moveVec.y > 0.5f && std::fabs(o2.camDeltaYaw) > 0.05f && !o2.parryTapPressed && o2.blockHeld,
           "Phase7: Simultaneous joystick forward, camera orbit & sustained block hold work");
+
+    // Frame 3: Dedicated Right Virtual Camera Stick held off-center rotates continuously
+    ec::TouchController tc2;
+    tc2.SetManualOverride(true);
+    std::vector<ec::TouchPointSample> rs = {{10, {1280.0f - 112.0f + 36.0f, 720.0f - 376.0f}}};
+    const auto rsOut = tc2.UpdateFromPoints(rs, 1280, 720, false, true, true, ec::FIXED_DT);
+    Check(tc2.CamStickTouchId() == 10 && rsOut.camDeltaYaw < -0.01f,
+          "Phase7: Right Virtual Camera Stick outputs continuous yaw rotation when held off-center");
 }
 
 void TestWarmDaylightFogRange() {
@@ -272,6 +281,18 @@ void TestWarmDaylightFogRange() {
     Check(fogAt10m < 0.15f, "Fog factor at 10m stays below 0.15 under default warm daylight config");
     Check(ec::FOG_START_DIST >= 100.0f && ec::FOG_END_DIST >= 600.0f,
           "Default fog distances keep foreground & midground crisp");
+}
+
+void TestAutoUpdaterSemVer() {
+    Check(ec::AutoUpdater::IsNewerVersion("1.1.1", "1.1.0"), "SemVer: patch bump detected");
+    Check(ec::AutoUpdater::IsNewerVersion("v1.2.0", "1.1.9"), "SemVer: v-prefixed minor bump detected");
+    Check(ec::AutoUpdater::IsNewerVersion("2.0.0", "v1.9.9"), "SemVer: major bump detected");
+    Check(!ec::AutoUpdater::IsNewerVersion("v1.1.0", "1.1.0"), "SemVer: equal version is not newer");
+    Check(!ec::AutoUpdater::IsNewerVersion("1.0.9", "1.1.0"), "SemVer: older version is not newer");
+    Check(ec::AutoUpdater::ExtractJsonStringField("{\"tag_name\":\"v1.3.2\"}", "tag_name") == "v1.3.2",
+          "AutoUpdater JSON parser extracts tag_name");
+    Check(ec::AutoUpdater::ExtractJsonStringField("{\"version\": \"2.0.1\"}", "version") == "2.0.1",
+          "AutoUpdater JSON parser extracts version");
 }
 
 } // namespace
@@ -286,6 +307,7 @@ int main() {
     TestPhase5NpcsQuestsForgingPotionsAndTriangulation();
     TestPhase7TouchControllerMultiTouch();
     TestWarmDaylightFogRange();
+    TestAutoUpdaterSemVer();
 
     std::cout << "\nPhase 7 Test Result: " << (g_failed == 0 ? "ALL PASSED" : "FAILURES DETECTED")
               << " (" << g_failed << " failed)\n";

@@ -78,7 +78,8 @@ public:
     void InitGpuResources();
     void Shutdown();
     void UpdateStreaming(Vector3 focusPos, int chunkRadius, int maxTreesPerChunk);
-    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const;
+    void Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                const Texture2D* grassTex = nullptr, const Texture2D* cobbleTex = nullptr) const;
 
     size_t ResidentChunkCount() const { return chunks_.size(); }
     int ActiveTreeInstanceCount() const { return lastTreeCount_; }

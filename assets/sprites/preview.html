@@ -1,0 +1,82 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Embercrest HD-2D Sprite Cutout QA (38 Sprites)</title>
+<style>
+  :root { --stage-bg: repeating-conic-gradient(#d8dce2 0% 25%, #f2f4f7 0% 50%) 50% / 18px 18px; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #181a24; color: #f0ece1; }
+  header { position: sticky; top: 0; z-index: 10; background: #222536; padding: 14px 20px; border-bottom: 1px solid #d4af3744; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  h1 { margin: 0; font-size: 18px; color: #f5d27a; margin-right: auto; }
+  button { background: #2f344d; color: #f0ece1; border: 1px solid #d4af3766; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+  button:hover, button.active { background: #4a4132; border-color: #f5d27a; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding: 18px; }
+  .card { background: #232638; border: 1px solid #ffffff1a; border-radius: 10px; overflow: hidden; }
+  .stage { height: 220px; display: flex; align-items: flex-end; justify-content: center; padding: 10px; background: var(--stage-bg); box-sizing: border-box; }
+  .stage img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom center; }
+  .meta { padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #ffffff12; }
+  .meta strong { color: #f5d27a; }
+  .meta span { color: #b8c0d4; }
+  body.bg-light { --stage-bg: #f6f4ee; }
+  body.bg-dark  { --stage-bg: #12131b; }
+  body.bg-grass { --stage-bg: linear-gradient(#6ab05a, #4d8a42); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Embercrest HD-2D Sprites &mdash; 38 PNGs (10.04 MB)</h1>
+    <button onclick="setBg('', this)" class="active">Checkerboard</button>
+    <button onclick="setBg('bg-light', this)">Light</button>
+    <button onclick="setBg('bg-dark', this)">Dark</button>
+    <button onclick="setBg('bg-grass', this)">Meadow Green</button>
+  </header>
+  <main class="grid">
+      <div class="card"><div class="stage"><img src="hero_knight.png" alt="hero_knight"></div><div class="meta"><strong>hero_knight.png</strong><span>Heroes &middot; 321&times;512px &middot; 288.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="hero_duelist.png" alt="hero_duelist"></div><div class="meta"><strong>hero_duelist.png</strong><span>Heroes &middot; 313&times;512px &middot; 282 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="hero_ranger.png" alt="hero_ranger"></div><div class="meta"><strong>hero_ranger.png</strong><span>Heroes &middot; 293&times;512px &middot; 278.3 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="hero_arcanist.png" alt="hero_arcanist"></div><div class="meta"><strong>hero_arcanist.png</strong><span>Heroes &middot; 303&times;512px &middot; 302.1 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="hero_cleric.png" alt="hero_cleric"></div><div class="meta"><strong>hero_cleric.png</strong><span>Heroes &middot; 283&times;512px &middot; 286.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="hero_bard.png" alt="hero_bard"></div><div class="meta"><strong>hero_bard.png</strong><span>Heroes &middot; 262&times;512px &middot; 230 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_scout.png" alt="enemy_scout"></div><div class="meta"><strong>enemy_scout.png</strong><span>Enemies &middot; 378&times;512px &middot; 323.1 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_marksman.png" alt="enemy_marksman"></div><div class="meta"><strong>enemy_marksman.png</strong><span>Enemies &middot; 313&times;512px &middot; 278.1 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_brute.png" alt="enemy_brute"></div><div class="meta"><strong>enemy_brute.png</strong><span>Enemies &middot; 413&times;512px &middot; 381.6 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_cultist.png" alt="enemy_cultist"></div><div class="meta"><strong>enemy_cultist.png</strong><span>Enemies &middot; 298&times;512px &middot; 288.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_outrider.png" alt="enemy_outrider"></div><div class="meta"><strong>enemy_outrider.png</strong><span>Enemies &middot; 286&times;512px &middot; 252.7 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="enemy_malakor.png" alt="enemy_malakor"></div><div class="meta"><strong>enemy_malakor.png</strong><span>Enemies &middot; 309&times;512px &middot; 275.6 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_elder.png" alt="npc_elder"></div><div class="meta"><strong>npc_elder.png</strong><span>NPCs &middot; 385&times;512px &middot; 373.8 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_blacksmith.png" alt="npc_blacksmith"></div><div class="meta"><strong>npc_blacksmith.png</strong><span>NPCs &middot; 329&times;512px &middot; 308.8 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_cartographer.png" alt="npc_cartographer"></div><div class="meta"><strong>npc_cartographer.png</strong><span>NPCs &middot; 300&times;512px &middot; 299.8 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_herbalist.png" alt="npc_herbalist"></div><div class="meta"><strong>npc_herbalist.png</strong><span>NPCs &middot; 266&times;512px &middot; 297.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_guildmaster.png" alt="npc_guildmaster"></div><div class="meta"><strong>npc_guildmaster.png</strong><span>NPCs &middot; 330&times;512px &middot; 308.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="npc_dragonkeeper.png" alt="npc_dragonkeeper"></div><div class="meta"><strong>npc_dragonkeeper.png</strong><span>NPCs &middot; 322&times;512px &middot; 275.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="mount_horse.png" alt="mount_horse"></div><div class="meta"><strong>mount_horse.png</strong><span>Mounts &middot; 474&times;503px &middot; 290.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="mount_horse_ridden.png" alt="mount_horse_ridden"></div><div class="meta"><strong>mount_horse_ridden.png</strong><span>Mounts &middot; 348&times;512px &middot; 285.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="mount_dragon_wild.png" alt="mount_dragon_wild"></div><div class="meta"><strong>mount_dragon_wild.png</strong><span>Mounts &middot; 499&times;512px &middot; 373.9 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="mount_dragon_tamed.png" alt="mount_dragon_tamed"></div><div class="meta"><strong>mount_dragon_tamed.png</strong><span>Mounts &middot; 479&times;474px &middot; 327.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="mount_dragon_ridden.png" alt="mount_dragon_ridden"></div><div class="meta"><strong>mount_dragon_ridden.png</strong><span>Mounts &middot; 480&times;512px &middot; 428.3 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_broadsword.png" alt="weapon_broadsword"></div><div class="meta"><strong>weapon_broadsword.png</strong><span>Weapons &middot; 320&times;512px &middot; 210.7 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_greatsword.png" alt="weapon_greatsword"></div><div class="meta"><strong>weapon_greatsword.png</strong><span>Weapons &middot; 177&times;512px &middot; 99.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_sabers.png" alt="weapon_sabers"></div><div class="meta"><strong>weapon_sabers.png</strong><span>Weapons &middot; 263&times;464px &middot; 120.9 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_bow.png" alt="weapon_bow"></div><div class="meta"><strong>weapon_bow.png</strong><span>Weapons &middot; 199&times;512px &middot; 120 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_mace.png" alt="weapon_mace"></div><div class="meta"><strong>weapon_mace.png</strong><span>Weapons &middot; 288&times;512px &middot; 167.1 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_halberd.png" alt="weapon_halberd"></div><div class="meta"><strong>weapon_halberd.png</strong><span>Weapons &middot; 183&times;512px &middot; 81.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_staff.png" alt="weapon_staff"></div><div class="meta"><strong>weapon_staff.png</strong><span>Weapons &middot; 156&times;512px &middot; 86.3 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_lute.png" alt="weapon_lute"></div><div class="meta"><strong>weapon_lute.png</strong><span>Weapons &middot; 341&times;498px &middot; 200 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="weapon_hammer.png" alt="weapon_hammer"></div><div class="meta"><strong>weapon_hammer.png</strong><span>Weapons &middot; 249&times;481px &middot; 118.2 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_slash.png" alt="vfx_slash"></div><div class="meta"><strong>vfx_slash.png</strong><span>VFX &middot; 407&times;432px &middot; 336.1 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_parry.png" alt="vfx_parry"></div><div class="meta"><strong>vfx_parry.png</strong><span>VFX &middot; 403&times;512px &middot; 343.3 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_arcane.png" alt="vfx_arcane"></div><div class="meta"><strong>vfx_arcane.png</strong><span>VFX &middot; 369&times;512px &middot; 364.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_heal.png" alt="vfx_heal"></div><div class="meta"><strong>vfx_heal.png</strong><span>VFX &middot; 335&times;512px &middot; 285.4 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_drakefire.png" alt="vfx_drakefire"></div><div class="meta"><strong>vfx_drakefire.png</strong><span>VFX &middot; 367&times;512px &middot; 327.8 KB</span></div></div>
+      <div class="card"><div class="stage"><img src="vfx_telegraph.png" alt="vfx_telegraph"></div><div class="meta"><strong>vfx_telegraph.png</strong><span>VFX &middot; 438&times;488px &middot; 380.9 KB</span></div></div>
+
+  </main>
+  <script>
+    function setBg(cls, btn) {
+      document.body.className = cls;
+      document.querySelectorAll('header button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

@@ -91,7 +91,10 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
     const auto layout = ComputeLayout(screenW, screenH, airborneOnDrake, horseUnlocked, drakeUnlocked);
     const float sw = static_cast<float>(std::max(320, screenW));
     const float sh = static_cast<float>(std::max(240, screenH));
-    joystickRadius_ = 68.0f * ClampF(std::min(sw / 1280.0f, sh / 720.0f), 0.72f, 1.15f);
+    const float s = ClampF(std::min(sw / 1280.0f, sh / 720.0f), 0.72f, 1.15f);
+    joystickRadius_ = 68.0f * s;
+    camStickRadius_ = 52.0f * s;
+    const Vector2 defaultCamStick{sw - 112.0f * s, sh - 376.0f * s};
 
     // Track which active IDs are still touching
     auto findPt = [&](int id) -> const TouchPointSample* {
@@ -103,6 +106,12 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
         joystickTouchId_ = -1;
         joystickAnchor_ = {122.0f, sh - 118.0f};
         joystickKnob_ = joystickAnchor_;
+    }
+
+    if (camStickTouchId_ >= 0 && !findPt(camStickTouchId_)) {
+        camStickTouchId_ = -1;
+        camStickAnchor_ = defaultCamStick;
+        camStickKnob_ = defaultCamStick;
     }
 
     if (cameraTouchId_ >= 0 && !findPt(cameraTouchId_)) {
@@ -125,9 +134,9 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
         else ++it;
     }
 
-    // Assign new touch IDs cleanly (buttons first, then left joystick, then right camera zone)
+    // Assign new touch IDs cleanly (buttons first, then right camera stick, left joystick, right drag zone)
     for (const auto& p : pts) {
-        if (p.id == joystickTouchId_ || p.id == cameraTouchId_ || activeBtnTouches_.count(p.id) > 0) {
+        if (p.id == joystickTouchId_ || p.id == camStickTouchId_ || p.id == cameraTouchId_ || activeBtnTouches_.count(p.id) > 0) {
             continue;
         }
         bool claimed = false;
@@ -141,7 +150,11 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
         }
         if (claimed) continue;
 
-        if (p.pos.x < sw * 0.44f && p.pos.y > sh * 0.36f && joystickTouchId_ < 0) {
+        if (camStickTouchId_ < 0 && HitCircle(p.pos, defaultCamStick, camStickRadius_ * 1.25f)) {
+            camStickTouchId_ = p.id;
+            camStickAnchor_ = defaultCamStick;
+            camStickKnob_ = p.pos;
+        } else if (p.pos.x < sw * 0.44f && p.pos.y > sh * 0.36f && joystickTouchId_ < 0) {
             joystickTouchId_ = p.id;
             joystickAnchor_ = {ClampF(p.pos.x, 86.0f, sw * 0.34f), ClampF(p.pos.y, sh * 0.50f, sh - 86.0f)};
             joystickKnob_ = p.pos;
@@ -152,7 +165,7 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
         }
     }
 
-    // Evaluate joystick
+    // Evaluate left movement joystick
     if (const TouchPointSample* jp = findPt(joystickTouchId_)) {
         const float dx = jp->pos.x - joystickAnchor_.x;
         const float dy = jp->pos.y - joystickAnchor_.y;
@@ -172,13 +185,36 @@ TouchFrameOutput TouchController::UpdateFromPoints(const std::vector<TouchPointS
         joystickKnob_ = joystickAnchor_;
     }
 
-    // Evaluate camera drag zone
+    // Evaluate dedicated right virtual camera stick (continuous yaw/pitch rotation)
+    if (const TouchPointSample* rcp = findPt(camStickTouchId_)) {
+        const float dx = rcp->pos.x - camStickAnchor_.x;
+        const float dy = rcp->pos.y - camStickAnchor_.y;
+        const float dist = std::sqrt(dx * dx + dy * dy);
+        const float clamped = std::min(dist, camStickRadius_);
+        if (dist > 0.001f) {
+            camStickKnob_ = {camStickAnchor_.x + (dx / dist) * clamped,
+                             camStickAnchor_.y + (dy / dist) * clamped};
+            const float norm = clamped / camStickRadius_;
+            if (norm > 0.10f) {
+                const float scaled = (norm - 0.10f) / 0.90f;
+                const float sx = (dx / dist) * scaled;
+                const float sy = (dy / dist) * scaled;
+                out.camDeltaYaw   += -sx * 2.6f * dt;
+                out.camDeltaPitch +=  sy * 1.8f * dt;
+            }
+        }
+    } else {
+        camStickAnchor_ = defaultCamStick;
+        camStickKnob_ = defaultCamStick;
+    }
+
+    // Evaluate camera drag zone (additive with right camera stick)
     if (const TouchPointSample* cp = findPt(cameraTouchId_)) {
         camTapHoldTimer_ += dt;
         const float dx = cp->pos.x - lastCamPos_.x;
         const float dy = cp->pos.y - lastCamPos_.y;
-        out.camDeltaYaw = -dx * 0.0075f;
-        out.camDeltaPitch = dy * 0.0058f;
+        out.camDeltaYaw   += -dx * 0.0075f;
+        out.camDeltaPitch +=  dy * 0.0058f;
         lastCamPos_ = cp->pos;
     }
 
@@ -257,6 +293,14 @@ void TouchController::Draw(int screenW, int screenH,
     DrawCircleLines(static_cast<int>(joystickAnchor_.x), static_cast<int>(joystickAnchor_.y), joystickRadius_, {245, 214, 138, 175});
     DrawCircleV(joystickKnob_, joystickRadius_ * 0.40f, {245, 214, 138, 165});
     DrawCircleLines(static_cast<int>(joystickKnob_.x), static_cast<int>(joystickKnob_.y), joystickRadius_ * 0.40f, WHITE);
+
+    // Right virtual camera stick ring + thumb knob (continuous yaw/pitch rotation)
+    DrawCircleV(camStickAnchor_, camStickRadius_, {24, 20, 34, 108});
+    DrawCircleLines(static_cast<int>(camStickAnchor_.x), static_cast<int>(camStickAnchor_.y), camStickRadius_, {142, 212, 255, 180});
+    DrawCircleV(camStickKnob_, camStickRadius_ * 0.38f, {142, 212, 255, 165});
+    DrawCircleLines(static_cast<int>(camStickKnob_.x), static_cast<int>(camStickKnob_.y), camStickRadius_ * 0.38f, WHITE);
+    const int cw = MeasureText("CAM", 11);
+    DrawText("CAM", static_cast<int>(camStickAnchor_.x - cw * 0.5f), static_cast<int>(camStickAnchor_.y - camStickRadius_ - 14.0f), 11, {200, 232, 255, 210});
 
     const float pulse = 0.85f + 0.15f * std::sin(globalTime * 6.0f);
     for (const auto& btn : layout) {

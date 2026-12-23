@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(embercrest VERSION 1.0.0 LANGUAGES CXX)
+project(embercrest VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,10 +34,13 @@ FetchContent_MakeAvailable(raylib)
 set(EMBERCREST_CORE_SOURCES
     src/core/GameApp.cpp
     src/core/SaveSystem.cpp
+    src/core/AutoUpdater.cpp
     src/render/ProceduralMesh.cpp
     src/render/ShaderPipeline.cpp
     src/render/CameraRig.cpp
     src/render/ChibiRig.cpp
+    src/render/ChibiSpriteRenderer.cpp
+    src/render/WorldTextures.cpp
     src/render/RibbonTrail.cpp
     src/entities/PlayerClass.cpp
     src/entities/EnemyAI.cpp
@@ -109,6 +112,15 @@ if (EC_IS_WEB)
         "-sMAX_WEBGL_VERSION=2"
         "-sMIN_WEBGL_VERSION=2"
         "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/src/web/shell.html"
+        "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites@/assets/sprites"
+    )
+elseif (NOT ANDROID)
+    # Desktop: copy assets/sprites next to the compiled executable
+    add_custom_command(TARGET embercrest POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/sprites"
+            "$<TARGET_FILE_DIR:embercrest>/assets/sprites"
+        COMMENT "Copying HD-2D sprites to output directory"
     )
 endif()
 

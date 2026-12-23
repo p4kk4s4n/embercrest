@@ -765,7 +765,8 @@ void CampBuilder::GatherNearbyColliders(Vector3 playerPos, float maxDist, std::v
     }
 }
 
-void CampBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime) const {
+void CampBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focusPos, float globalTime,
+                         const Texture2D* strongholdTex) const {
     if (!gpuReady_) return;
     (void)globalTime;
     for (const auto& c : camps_) {
@@ -800,9 +801,17 @@ void CampBuilder::Render(RenderPass pass, ShaderPipeline& pipeline, Vector3 focu
                 default: break;
             }
             if (!mesh || mesh->vertexCount == 0) continue;
+            const Texture2D* texOv = nullptr;
+            if (b.kind == BuildingKind::ObsidianWall || b.kind == BuildingKind::ObsidianTower ||
+                b.kind == BuildingKind::KeepGatehouse || b.kind == BuildingKind::KeepSpire ||
+                b.kind == BuildingKind::ThroneChair || b.kind == BuildingKind::LavaBridge ||
+                b.kind == BuildingKind::RitualMonolith || b.kind == BuildingKind::WarForgeFoundry ||
+                b.kind == BuildingKind::CragPeak) {
+                texOv = strongholdTex;
+            }
             pipeline.DrawMeshPart(pass, *mesh,
                                   MatrixFromPosYawScale(b.pos, b.yaw, {b.scale, b.scale, b.scale}),
-                                  b.tint);
+                                  b.tint, nullptr, texOv);
         }
     }
 }

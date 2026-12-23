@@ -85,6 +85,7 @@ public:
               float globalTime) const;
 
     int JoystickTouchId() const { return joystickTouchId_; }
+    int CamStickTouchId() const { return camStickTouchId_; }
     int CameraTouchId() const   { return cameraTouchId_; }
 
 private:
@@ -129,6 +130,12 @@ private:
     Vector2 joystickAnchor_{118.0f, 580.0f};
     Vector2 joystickKnob_{118.0f, 580.0f};
     float joystickRadius_ = 68.0f;
+
+    // Dedicated visible Right Virtual Camera Stick (continuous yaw/pitch rotation)
+    int camStickTouchId_ = -1;
+    Vector2 camStickAnchor_{1168.0f, 344.0f};
+    Vector2 camStickKnob_{1168.0f, 344.0f};
+    float camStickRadius_ = 52.0f;
 
     int cameraTouchId_ = -1;
     Vector2 lastCamPos_{0.0f, 0.0f};

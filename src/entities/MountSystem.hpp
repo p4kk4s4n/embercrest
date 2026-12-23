@@ -72,6 +72,10 @@ public:
     const std::array<ChainPylon, 3>& ChainPylons() const { return pylons_; }
     float DrakefireCooldown() const  { return drakefireCd_; }
     void SetDrakefireCooldown(float c) { drakefireCd_ = c; }
+    float Pitch() const              { return pitch_; }
+    float BankRoll() const           { return bankRoll_; }
+    float Speed() const              { return speed_; }
+    float GaitPhase() const          { return gaitPhase_; }
 
 private:
     ActiveMount activeMount_ = ActiveMount::None;
