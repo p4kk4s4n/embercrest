@@ -410,10 +410,11 @@ impl CampBuilder {
         let base_y = 18.0;
         let fwd = Vec3::new(0.7071, 0.0, -0.7071);
         let right = Vec3::new(0.7071, 0.0, 0.7071);
+        let center = c.center;
         let to_world = |lr: f32, lf: f32| -> Vec2 {
             Vec2::new(
-                c.center.x + right.x * lr + fwd.x * lf,
-                c.center.z + right.z * lr + fwd.z * lf,
+                center.x + right.x * lr + fwd.x * lf,
+                center.z + right.z * lr + fwd.z * lf,
             )
         };
         let to_world3 = |lr: f32, lf: f32, y: f32| -> Vec3 {
