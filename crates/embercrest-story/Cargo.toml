@@ -1,0 +1,13 @@
+[package]
+name = "embercrest-story"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+embercrest-combat.workspace = true
+embercrest-core.workspace = true
+embercrest-world.workspace = true
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
