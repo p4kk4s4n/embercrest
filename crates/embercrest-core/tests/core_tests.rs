@@ -8,6 +8,7 @@ use embercrest_core::rig_contract::{
     BoneId, DrakeBoneId, HeroClassId, HorseBoneId, SocketId, BONE_COUNT, DRAKE_BONE_COUNT,
     HERO_CLASS_COUNT, HORSE_BONE_COUNT, SOCKET_COUNT,
 };
+use embercrest_core::updater::{AutoUpdater, UpdateStatus};
 use glam::{Vec2, Vec3};
 
 #[test]
@@ -222,4 +223,27 @@ fn quality_configs_match_expected_tiers() {
     assert!(desk.use_msaa_hint);
     assert_eq!(mob.shadow_resolution, 1024);
     assert!(!mob.use_msaa_hint);
+}
+
+#[test]
+fn auto_updater_semver_and_json_parsing() {
+    assert!(AutoUpdater::is_newer_version("1.1.2", "1.1.1"));
+    assert!(AutoUpdater::is_newer_version("v1.2.0", "1.1.9"));
+    assert!(AutoUpdater::is_newer_version("2.0.0", "v1.9.9"));
+    assert!(!AutoUpdater::is_newer_version("v1.1.1", "1.1.1"));
+    assert!(!AutoUpdater::is_newer_version("1.0.9", "1.1.1"));
+    assert_eq!(
+        AutoUpdater::extract_json_string_field("{\"tag_name\":\"v1.3.2\"}", "tag_name").as_deref(),
+        Some("v1.3.2")
+    );
+    assert_eq!(
+        AutoUpdater::extract_json_string_field("{\"version\": \"2.0.1\"}", "version").as_deref(),
+        Some("2.0.1")
+    );
+
+    let mut updater = AutoUpdater::new("1.1.1");
+    assert_eq!(updater.status(), UpdateStatus::Idle);
+    updater.apply_check_result(Some("1.2.0".to_string()));
+    assert!(updater.has_update());
+    assert!(updater.pending_install());
 }
