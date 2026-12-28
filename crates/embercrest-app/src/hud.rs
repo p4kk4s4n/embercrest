@@ -29,7 +29,7 @@ pub struct HudActions {
 fn fantasy_frame() -> Frame {
     Frame::none()
         .fill(Color32::from_rgba_unmultiplied(24, 24, 34, 224))
-        .stroke(Stroke::new(1.5, Color32::from_rgb(206, 166, 86)))
+        .stroke(Stroke::new(1.5_f32, Color32::from_rgb(206, 166, 86)))
         .rounding(Rounding::same(8.0))
         .inner_margin(Margin::same(10.0))
 }
@@ -49,7 +49,7 @@ fn draw_bar(ui: &mut egui::Ui, label: &str, frac: f32, fill: Color32, w: f32) {
     painter.rect_stroke(
         rect,
         Rounding::same(3.0),
-        Stroke::new(1.0, Color32::from_rgb(84, 78, 92)),
+        Stroke::new(1.0_f32, Color32::from_rgb(84, 78, 92)),
     );
     painter.text(
         rect.center(),
@@ -127,7 +127,7 @@ fn draw_campfire_select(ctx: &Context, state: &mut GameState, actions: &mut HudA
                             Color32::from_rgb(38, 38, 52)
                         })
                         .stroke(Stroke::new(
-                            if selected { 2.0 } else { 1.0 },
+                            if selected { 2.0_f32 } else { 1.0_f32 },
                             if selected { gold() } else { Color32::GRAY },
                         ));
                         if ui.add_sized([142.0, 48.0], btn).clicked() {

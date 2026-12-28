@@ -501,7 +501,7 @@ impl TouchController {
         let draw_btn = |c: CircleControl, label: &str, fill: egui::Color32, stroke_c: egui::Color32| {
             let center = egui::pos2(rect.left() + c.cx, rect.top() + c.cy);
             painter.circle_filled(center, c.r, fill);
-            painter.circle_stroke(center, c.r, egui::Stroke::new(2.0, stroke_c));
+            painter.circle_stroke(center, c.r, egui::Stroke::new(2.0_f32, stroke_c));
             painter.text(
                 center,
                 egui::Align2::CENTER_CENTER,
@@ -518,7 +518,7 @@ impl TouchController {
         // Left thumb joystick.
         let ls = egui::pos2(rect.left() + layout.left_stick.cx, rect.top() + layout.left_stick.cy);
         painter.circle_filled(ls, layout.left_stick.r, bg);
-        painter.circle_stroke(ls, layout.left_stick.r, egui::Stroke::new(2.0, rim));
+        painter.circle_stroke(ls, layout.left_stick.r, egui::Stroke::new(2.0_f32, rim));
         let knob = egui::pos2(
             ls.x + self.left_stick_vec.0 * layout.left_stick.r * 0.55,
             ls.y + self.left_stick_vec.1 * layout.left_stick.r * 0.55,
@@ -528,7 +528,7 @@ impl TouchController {
         // Right virtual camera stick (`CAM`).
         let cs = egui::pos2(rect.left() + layout.cam_stick.cx, rect.top() + layout.cam_stick.cy);
         painter.circle_filled(cs, layout.cam_stick.r, bg);
-        painter.circle_stroke(cs, layout.cam_stick.r, egui::Stroke::new(1.8, rim));
+        painter.circle_stroke(cs, layout.cam_stick.r, egui::Stroke::new(1.8_f32, rim));
         let cknob = egui::pos2(
             cs.x + self.cam_stick_vec.0 * layout.cam_stick.r * 0.52,
             cs.y + self.cam_stick_vec.1 * layout.cam_stick.r * 0.52,
