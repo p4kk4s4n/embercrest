@@ -599,9 +599,10 @@ impl GameState {
             .gather_nearby_colliders(leader_pos, 60.0, &mut self.nearby_colliders);
         self.camps
             .gather_nearby_colliders(leader_pos, 60.0, &mut self.nearby_colliders);
+        let cam_h_fn = |x: f32, z: f32| self.world.sample_height(x, z);
         self.camera.update(
             leader_pos,
-            Some(&h_fn),
+            Some(&cam_h_fn),
             &[],
             &self.nearby_colliders,
             clamped_dt,

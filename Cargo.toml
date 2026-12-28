@@ -22,7 +22,7 @@ bitflags = { version = "2.6", features = ["serde"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 egui = "0.30"
 egui-wgpu = "0.30"
-egui-winit = "0.30"
+egui-winit = { version = "0.30.0", default-features = false }
 embercrest-audio = { path = "crates/embercrest-audio" }
 embercrest-combat = { path = "crates/embercrest-combat" }
 embercrest-coop = { path = "crates/embercrest-coop" }
