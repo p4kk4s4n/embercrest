@@ -127,7 +127,10 @@ pub struct SpringDamper {
 
 impl SpringDamper {
     pub const fn new(value: f32) -> Self {
-        Self { value, velocity: 0.0 }
+        Self {
+            value,
+            velocity: 0.0,
+        }
     }
 
     pub fn update(&mut self, target: f32, omega: f32, dt: f32) -> f32 {
@@ -277,7 +280,10 @@ impl Rng {
     }
 
     pub fn next_u32(&mut self) -> u32 {
-        let result = self.s[0].wrapping_add(self.s[3]).rotate_left(7).wrapping_add(self.s[0]);
+        let result = self.s[0]
+            .wrapping_add(self.s[3])
+            .rotate_left(7)
+            .wrapping_add(self.s[0]);
         let t = self.s[1] << 9;
         self.s[2] ^= self.s[0];
         self.s[3] ^= self.s[1];

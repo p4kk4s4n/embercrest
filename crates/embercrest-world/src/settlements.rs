@@ -178,7 +178,11 @@ impl SettlementBuilder {
         let cx = s.center.x;
         let cz = s.center.z;
 
-        add_building(s, world, Placement::simple(BuildingKind::Campfire, cx, cz, 0.0, 1.0));
+        add_building(
+            s,
+            world,
+            Placement::simple(BuildingKind::Campfire, cx, cz, 0.0, 1.0),
+        );
         add_building(
             s,
             world,
@@ -194,8 +198,16 @@ impl SettlementBuilder {
             add_building(
                 s,
                 world,
-                Placement::solid(BuildingKind::Cottage, bx, bz, -ang - FRAC_PI_2, scale, 3.2, 5.2)
-                    .with_tint(tint),
+                Placement::solid(
+                    BuildingKind::Cottage,
+                    bx,
+                    bz,
+                    -ang - FRAC_PI_2,
+                    scale,
+                    3.2,
+                    5.2,
+                )
+                .with_tint(tint),
             );
         }
         add_building(
@@ -224,8 +236,24 @@ impl SettlementBuilder {
                 3.6,
                 5.2,
             ),
-            Placement::solid(BuildingKind::Stables, cx - 19.0, cz + 6.0, 1.1, 1.0, 4.0, 4.2),
-            Placement::solid(BuildingKind::Watchtower, cx + 22.0, cz + 18.0, -0.8, 1.0, 2.4, 11.0),
+            Placement::solid(
+                BuildingKind::Stables,
+                cx - 19.0,
+                cz + 6.0,
+                1.1,
+                1.0,
+                4.0,
+                4.2,
+            ),
+            Placement::solid(
+                BuildingKind::Watchtower,
+                cx + 22.0,
+                cz + 18.0,
+                -0.8,
+                1.0,
+                2.4,
+                11.0,
+            ),
             Placement::solid(BuildingKind::Longhouse, cx, cz - 22.0, 0.0, 1.05, 5.2, 6.2),
             Placement::simple(BuildingKind::MarketStall, cx - 6.5, cz + 7.5, 0.35, 1.0),
             Placement::simple(BuildingKind::MarketStall, cx + 7.5, cz + 8.0, -0.35, 1.0),
@@ -242,7 +270,15 @@ impl SettlementBuilder {
             add_building(
                 s,
                 world,
-                Placement::solid(BuildingKind::Cottage, bx, bz, -ang - FRAC_PI_2, 1.05, 3.2, 5.2),
+                Placement::solid(
+                    BuildingKind::Cottage,
+                    bx,
+                    bz,
+                    -ang - FRAC_PI_2,
+                    1.05,
+                    3.2,
+                    5.2,
+                ),
             );
         }
     }
@@ -262,12 +298,36 @@ impl SettlementBuilder {
                 3.8,
                 5.2,
             ),
-            Placement::solid(BuildingKind::Stables, cx - 24.0, cz + 8.0, 1.5, 1.05, 4.2, 4.2),
+            Placement::solid(
+                BuildingKind::Stables,
+                cx - 24.0,
+                cz + 8.0,
+                1.5,
+                1.05,
+                4.2,
+                4.2,
+            ),
             Placement::simple(BuildingKind::MarketStall, cx - 8.5, cz + 12.0, 0.2, 1.0),
             Placement::simple(BuildingKind::MarketStall, cx + 8.5, cz + 12.0, -0.2, 1.0),
             Placement::simple(BuildingKind::MarketStall, cx - 14.0, cz - 8.0, 1.2, 1.0),
-            Placement::solid(BuildingKind::Watchtower, cx - 35.0, cz - 35.0, 0.7, 1.1, 2.6, 11.0),
-            Placement::solid(BuildingKind::Watchtower, cx + 35.0, cz - 35.0, -0.7, 1.1, 2.6, 11.0),
+            Placement::solid(
+                BuildingKind::Watchtower,
+                cx - 35.0,
+                cz - 35.0,
+                0.7,
+                1.1,
+                2.6,
+                11.0,
+            ),
+            Placement::solid(
+                BuildingKind::Watchtower,
+                cx + 35.0,
+                cz - 35.0,
+                -0.7,
+                1.1,
+                2.6,
+                11.0,
+            ),
             Placement::simple(BuildingKind::Banner, cx - 5.0, cz + 24.0, 0.0, 1.15),
             Placement::simple(BuildingKind::Banner, cx + 5.0, cz + 24.0, 0.0, 1.15),
         ];
@@ -328,9 +388,33 @@ impl SettlementBuilder {
                 3.6,
                 5.2,
             ),
-            Placement::solid(BuildingKind::Stables, cx - 26.0, cz + 6.0, 1.6, 1.0, 4.0, 4.2),
-            Placement::solid(BuildingKind::Watchtower, cx - 38.0, cz - 22.0, 0.5, 1.1, 2.5, 11.0),
-            Placement::solid(BuildingKind::Watchtower, cx + 38.0, cz - 22.0, -0.5, 1.1, 2.5, 11.0),
+            Placement::solid(
+                BuildingKind::Stables,
+                cx - 26.0,
+                cz + 6.0,
+                1.6,
+                1.0,
+                4.0,
+                4.2,
+            ),
+            Placement::solid(
+                BuildingKind::Watchtower,
+                cx - 38.0,
+                cz - 22.0,
+                0.5,
+                1.1,
+                2.5,
+                11.0,
+            ),
+            Placement::solid(
+                BuildingKind::Watchtower,
+                cx + 38.0,
+                cz - 22.0,
+                -0.5,
+                1.1,
+                2.5,
+                11.0,
+            ),
             Placement::simple(BuildingKind::Banner, cx - 10.0, cz + 2.0, 0.0, 1.2),
             Placement::simple(BuildingKind::Banner, cx + 10.0, cz + 2.0, 0.0, 1.2),
         ];
@@ -463,12 +547,22 @@ impl SettlementBuilder {
         let oak = Vec2::new(OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z);
         let sh_approach = Vec2::new(STRONGHOLD_WORLD_X - 140.0, STRONGHOLD_WORLD_Z + 140.0);
         world.add_road_spline(
-            vec![oak, Vec2::new(-780.0, 820.0), Vec2::new(-260.0, 360.0), Vec2::new(180.0, 160.0)],
+            vec![
+                oak,
+                Vec2::new(-780.0, 820.0),
+                Vec2::new(-260.0, 360.0),
+                Vec2::new(180.0, 160.0),
+            ],
             4.8,
             false,
         );
         world.add_road_spline(
-            vec![oak, Vec2::new(-340.0, 1120.0), Vec2::new(420.0, 1060.0), Vec2::new(620.0, 180.0)],
+            vec![
+                oak,
+                Vec2::new(-340.0, 1120.0),
+                Vec2::new(420.0, 1060.0),
+                Vec2::new(620.0, 180.0),
+            ],
             4.5,
             false,
         );

@@ -166,7 +166,12 @@ impl WorldGen {
         self.river_samples = sample_catmull_rom_polyline(&river_control, 16);
 
         // Starter plateau: Oakhaven Ruins (SW emerald valley).
-        self.register_plateau(Vec2::new(OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z), 28.0, 70.0, 2.4);
+        self.register_plateau(
+            Vec2::new(OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z),
+            28.0,
+            70.0,
+            2.4,
+        );
 
         // Multi-tiered Ashfang Stronghold crag plateau (NE volcanic crags).
         self.register_plateau(

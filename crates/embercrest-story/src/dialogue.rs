@@ -172,7 +172,14 @@ impl ProceduralDialogueEngine {
             "dramatic firewood",
             "burnt crouton",
         ];
-        const ADJS: [&str; 6] = ["squeaky", "heavy", "stiff", "toasty", "exhausting", "stubborn"];
+        const ADJS: [&str; 6] = [
+            "squeaky",
+            "heavy",
+            "stiff",
+            "toasty",
+            "exhausting",
+            "stubborn",
+        ];
 
         let t = TERRAINS[(self.rng.next_u32() as usize) % TERRAINS.len()];
         let f = FOODS[(self.rng.next_u32() as usize) % FOODS.len()];
@@ -289,7 +296,13 @@ impl ProceduralDialogueEngine {
                         "Road speed unlocked! Watch the wind in my hair!",
                     ],
                     "h_horse_b",
-                    &[" Hyah!", " Let us ride!", " Trot on!", " Marvelous!", " Faster!"],
+                    &[
+                        " Hyah!",
+                        " Let us ride!",
+                        " Trot on!",
+                        " Marvelous!",
+                        " Faster!",
+                    ],
                 ),
                 HeroBarkTrigger::DrakeLaunch => (
                     "h_drake_a",
@@ -312,11 +325,7 @@ impl ProceduralDialogueEngine {
         self.expand_slots(&line, weapon_name, "", "northeast")
     }
 
-    pub fn generate_enemy_bark(
-        &mut self,
-        tier: AshfangTier,
-        trigger: EnemyBarkTrigger,
-    ) -> String {
+    pub fn generate_enemy_bark(&mut self, tier: AshfangTier, trigger: EnemyBarkTrigger) -> String {
         let key = format!("e_{}_{}", tier as u8, trigger as u8);
         const AGGRO: [&str; 6] = [
             "Fresh kindling walks into our camp!",
@@ -431,8 +440,12 @@ impl ProceduralDialogueEngine {
         let mut tgt_pos = village.center + Vec3::new(220.0, 0.0, -220.0);
         let mut camp_name = "Ashfang Outpost".to_string();
         let mut best_d = f32::MAX;
-        let mut dist_stronghold =
-            dist_2d(village.center.x, village.center.z, STRONGHOLD_WORLD_X, STRONGHOLD_WORLD_Z);
+        let mut dist_stronghold = dist_2d(
+            village.center.x,
+            village.center.z,
+            STRONGHOLD_WORLD_X,
+            STRONGHOLD_WORLD_Z,
+        );
 
         for c in camps {
             if c.zone == CampZone::AshfangStronghold {

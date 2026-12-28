@@ -37,7 +37,9 @@ fn npcs_quests_forging_potions_and_triangulation() {
     // Blacksmith weapon forging Tier I -> II.
     story.add_gold(200);
     story.add_blueprints(1);
-    assert!(story.forge_upgrade_weapon(WeaponId::BroadswordAndShield).is_ok());
+    assert!(story
+        .forge_upgrade_weapon(WeaponId::BroadswordAndShield)
+        .is_ok());
     assert_eq!(story.weapon_forge_tier(WeaponId::BroadswordAndShield), 2);
     assert!(story.weapon_forge_damage_mult(WeaponId::BroadswordAndShield) > 1.15);
 
@@ -116,9 +118,8 @@ fn procedural_dialogue_and_quest_stress_test() {
     // Anti-repetition diversity >= 70% over 20 consecutive triggers.
     let mut div_eng = ProceduralDialogueEngine::new(0xABCD_EF01);
     for _ in 0..20 {
-        unique_parries.insert(
-            div_eng.generate_hero_bark(HeroBarkTrigger::TimedParryRiposte, "Sword"),
-        );
+        unique_parries
+            .insert(div_eng.generate_hero_bark(HeroBarkTrigger::TimedParryRiposte, "Sword"));
     }
     assert!(unique_parries.len() >= 14);
 

@@ -274,7 +274,11 @@ pub fn check_shield_brute_block(
         return false;
     }
     let to_attacker = safe_normalize(
-        Vec3::new(attacker_pos.x - defender.pos.x, 0.0, attacker_pos.z - defender.pos.z),
+        Vec3::new(
+            attacker_pos.x - defender.pos.x,
+            0.0,
+            attacker_pos.z - defender.pos.z,
+        ),
         Vec3::Z,
     );
     let fwd = Vec3::new(defender.yaw.sin(), 0.0, defender.yaw.cos());
@@ -554,7 +558,8 @@ impl CombatSystem {
             for sp in &camp.spawns {
                 let id = self.next_enemy_id;
                 self.next_enemy_id += 1;
-                self.raiders.push(CombatEnemy::create(id, camp.id, sp.tier, sp.pos, sp.yaw));
+                self.raiders
+                    .push(CombatEnemy::create(id, camp.id, sp.tier, sp.pos, sp.yaw));
             }
         }
     }
@@ -595,11 +600,7 @@ impl CombatSystem {
         None
     }
 
-    pub fn spawn_training_raiders(
-        &mut self,
-        anchor: Vec3,
-        height_fn: impl Fn(f32, f32) -> f32,
-    ) {
+    pub fn spawn_training_raiders(&mut self, anchor: Vec3, height_fn: impl Fn(f32, f32) -> f32) {
         self.raiders.retain(|e| e.camp_id != -1);
         self.raiders_enabled = true;
         let squad = [
@@ -859,7 +860,12 @@ impl CombatSystem {
                 ColorRgba::new(192, 206, 224, 255),
                 false,
             );
-            self.spawn_burst(pos + Vec3::Y * 1.3, ColorRgba::new(224, 232, 245, 255), 12, 8.0);
+            self.spawn_burst(
+                pos + Vec3::Y * 1.3,
+                ColorRgba::new(224, 232, 245, 255),
+                12,
+                8.0,
+            );
             self.hitstop_timer = self.hitstop_timer.max(IMPACT_HITSTOP_SEC * 0.6);
             return None;
         }
@@ -907,7 +913,12 @@ impl CombatSystem {
         } else {
             format!("{}", final_dmg as i32)
         };
-        self.push_popup(r_pos + Vec3::Y * 2.2, label, popup_col, spec.is_riposte || is_crit);
+        self.push_popup(
+            r_pos + Vec3::Y * 2.2,
+            label,
+            popup_col,
+            spec.is_riposte || is_crit,
+        );
         self.spawn_burst(
             r_pos + Vec3::Y * 1.2,
             if spec.is_riposte { GOLD } else { w.trail_core },
@@ -925,7 +936,12 @@ impl CombatSystem {
                 color: ColorRgba::new(255, 92, 24, 240),
                 kind: 0,
             });
-            self.spawn_burst(r_pos + Vec3::Y * 2.0, ColorRgba::new(255, 118, 28, 255), 34, 14.0);
+            self.spawn_burst(
+                r_pos + Vec3::Y * 2.0,
+                ColorRgba::new(255, 118, 28, 255),
+                34,
+                14.0,
+            );
             self.push_popup(
                 r_pos + Vec3::Y * 4.4,
                 "PHASE 2: EMBER FURY!".to_string(),
@@ -953,7 +969,12 @@ impl CombatSystem {
                 ColorRgba::new(255, 224, 82, 255),
                 true,
             );
-            self.spawn_burst(r_pos + Vec3::Y * 1.3, ColorRgba::new(255, 224, 82, 255), 18, 8.5);
+            self.spawn_burst(
+                r_pos + Vec3::Y * 1.3,
+                ColorRgba::new(255, 224, 82, 255),
+                18,
+                8.5,
+            );
         }
 
         if self.raiders[enemy_idx].hp <= 0.0 {
@@ -1065,7 +1086,9 @@ impl CombatSystem {
             {
                 let is_caster = matches!(
                     heroes[hero_slot].class_id,
-                    HeroClassId::ElementalArcanist | HeroClassId::SunCleric | HeroClassId::SkaldBard
+                    HeroClassId::ElementalArcanist
+                        | HeroClassId::SunCleric
+                        | HeroClassId::SkaldBard
                 );
                 let cost = (hit.damage * 1.15) / sb.guard_stability_mult;
                 if is_caster {
@@ -1131,7 +1154,12 @@ impl CombatSystem {
             ColorRgba::new(255, 132, 118, 255)
         };
         self.push_popup(hero_pos + Vec3::Y * 2.0, label, col, hit.unblockable);
-        self.spawn_burst(hero_pos + Vec3::Y * 1.2, ColorRgba::new(255, 86, 62, 255), 12, 6.5);
+        self.spawn_burst(
+            hero_pos + Vec3::Y * 1.2,
+            ColorRgba::new(255, 86, 62, 255),
+            12,
+            6.5,
+        );
     }
 
     fn update_vfx(&mut self, dt: f32) {

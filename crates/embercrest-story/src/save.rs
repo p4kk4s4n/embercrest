@@ -76,6 +76,5 @@ pub fn write_save_file(path: &str, snap: &SaveSnapshot) -> std::io::Result<()> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_save_file(path: &str) -> std::io::Result<SaveSnapshot> {
     let text = std::fs::read_to_string(path)?;
-    deserialize_snapshot(&text)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+    deserialize_snapshot(&text).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }

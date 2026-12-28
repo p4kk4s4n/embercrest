@@ -132,9 +132,24 @@ fn skill_tree_all_three_branches_unlock_and_apply_bonuses() {
 #[test]
 fn shield_brute_and_malakor_phase_transition() {
     let brute = CombatEnemy::create(1, 0, AshfangTier::IronhideShieldBrute, Vec3::ZERO, 0.0);
-    assert!(check_shield_brute_block(&brute, Vec3::new(0.0, 0.0, 2.0), false, false));
-    assert!(!check_shield_brute_block(&brute, Vec3::new(0.0, 0.0, 2.0), true, false));
-    assert!(!check_shield_brute_block(&brute, Vec3::new(0.0, 0.0, -2.0), false, false));
+    assert!(check_shield_brute_block(
+        &brute,
+        Vec3::new(0.0, 0.0, 2.0),
+        false,
+        false
+    ));
+    assert!(!check_shield_brute_block(
+        &brute,
+        Vec3::new(0.0, 0.0, 2.0),
+        true,
+        false
+    ));
+    assert!(!check_shield_brute_block(
+        &brute,
+        Vec3::new(0.0, 0.0, -2.0),
+        false,
+        false
+    ));
 
     let mut boss = CombatEnemy::create(2, 1, AshfangTier::WarlordMalakor, Vec3::ZERO, 0.0);
     assert_eq!(boss.boss_phase, 1);

@@ -132,7 +132,15 @@ impl CampBuilder {
         let cz = c.center.z;
 
         add_prop(c, world, BuildingKind::Campfire, cx, cz, 0.0);
-        add_prop_solid(c, world, BuildingKind::WarTent, cx - 6.5, cz - 4.0, 0.6, (0.9, 2.5, 3.8));
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::WarTent,
+            cx - 6.5,
+            cz - 4.0,
+            0.6,
+            (0.9, 2.5, 3.8),
+        );
         add_prop_solid(
             c,
             world,
@@ -178,9 +186,33 @@ impl CampBuilder {
         let cx = c.center.x;
         let cz = c.center.z;
 
-        add_prop_solid(c, world, BuildingKind::Campfire, cx, cz, 0.0, (1.1, 0.0, 0.0));
-        add_prop_solid(c, world, BuildingKind::WarTent, cx - 8.5, cz - 7.5, 0.5, (1.0, 2.8, 4.0));
-        add_prop_solid(c, world, BuildingKind::WarTent, cx + 8.5, cz - 6.5, -0.5, (1.0, 2.8, 4.0));
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::Campfire,
+            cx,
+            cz,
+            0.0,
+            (1.1, 0.0, 0.0),
+        );
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::WarTent,
+            cx - 8.5,
+            cz - 7.5,
+            0.5,
+            (1.0, 2.8, 4.0),
+        );
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::WarTent,
+            cx + 8.5,
+            cz - 6.5,
+            -0.5,
+            (1.0, 2.8, 4.0),
+        );
         add_prop_solid(
             c,
             world,
@@ -193,7 +225,14 @@ impl CampBuilder {
         add_prop(c, world, BuildingKind::Brazier, cx - 4.0, cz + 12.0, 0.0);
         add_prop(c, world, BuildingKind::Brazier, cx + 4.0, cz + 12.0, 0.0);
         c.chest_pos = Vec3::new(cx, world.sample_height(cx, cz - 11.0), cz - 11.0);
-        add_prop(c, world, BuildingKind::LootChest, c.chest_pos.x, c.chest_pos.z, 0.0);
+        add_prop(
+            c,
+            world,
+            BuildingKind::LootChest,
+            c.chest_pos.x,
+            c.chest_pos.z,
+            0.0,
+        );
 
         for i in 0..8 {
             if i == 2 {
@@ -240,7 +279,15 @@ impl CampBuilder {
         let cx = c.center.x;
         let cz = c.center.z;
 
-        add_prop_solid(c, world, BuildingKind::Campfire, cx, cz, 0.0, (1.25, 0.0, 0.0));
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::Campfire,
+            cx,
+            cz,
+            0.0,
+            (1.25, 0.0, 0.0),
+        );
         add_prop_solid(
             c,
             world,
@@ -259,10 +306,42 @@ impl CampBuilder {
             -0.5,
             (1.05, 2.4, 11.0),
         );
-        add_prop_solid(c, world, BuildingKind::WarTent, cx - 12.0, cz + 6.0, 1.1, (1.1, 3.0, 4.2));
-        add_prop_solid(c, world, BuildingKind::WarTent, cx + 12.0, cz + 6.0, -1.1, (1.1, 3.0, 4.2));
-        add_prop_solid(c, world, BuildingKind::Banner, cx - 6.0, cz + 18.0, 0.0, (1.15, 0.0, 0.0));
-        add_prop_solid(c, world, BuildingKind::Banner, cx + 6.0, cz + 18.0, 0.0, (1.15, 0.0, 0.0));
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::WarTent,
+            cx - 12.0,
+            cz + 6.0,
+            1.1,
+            (1.1, 3.0, 4.2),
+        );
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::WarTent,
+            cx + 12.0,
+            cz + 6.0,
+            -1.1,
+            (1.1, 3.0, 4.2),
+        );
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::Banner,
+            cx - 6.0,
+            cz + 18.0,
+            0.0,
+            (1.15, 0.0, 0.0),
+        );
+        add_prop_solid(
+            c,
+            world,
+            BuildingKind::Banner,
+            cx + 6.0,
+            cz + 18.0,
+            0.0,
+            (1.15, 0.0, 0.0),
+        );
         c.chest_pos = Vec3::new(cx, world.sample_height(cx, cz - 15.0), cz - 15.0);
         add_prop_solid(
             c,
@@ -500,7 +579,14 @@ impl CampBuilder {
         );
         let ritual_w = to_world3(76.0, -14.0, base_y + 2.8);
         self.stronghold_ritual_pos = Vec3::new(ritual_w.x, base_y + 3.0, ritual_w.z);
-        add_prop_abs(c, BuildingKind::RitualLavaPit, ritual_w, yaw_base, 1.0, None);
+        add_prop_abs(
+            c,
+            BuildingKind::RitualLavaPit,
+            ritual_w,
+            yaw_base,
+            1.0,
+            None,
+        );
         for i in 0..4 {
             let a = i as f32 * FRAC_PI_2 + 0.4;
             let mp = Vec3::new(
@@ -508,7 +594,14 @@ impl CampBuilder {
                 base_y + 2.8,
                 ritual_w.z + a.sin() * 14.5,
             );
-            add_prop_abs(c, BuildingKind::RitualMonolith, mp, -a, 0.95, Some((1.8, 14.0)));
+            add_prop_abs(
+                c,
+                BuildingKind::RitualMonolith,
+                mp,
+                -a,
+                0.95,
+                Some((1.8, 14.0)),
+            );
         }
         add_prop_abs(
             c,
@@ -586,7 +679,14 @@ impl CampBuilder {
             );
         }
         c.chest_pos = to_world3(10.0, 60.0, base_y + 8.5);
-        add_prop_abs(c, BuildingKind::LootChest, c.chest_pos, yaw_base, 1.35, None);
+        add_prop_abs(
+            c,
+            BuildingKind::LootChest,
+            c.chest_pos,
+            yaw_base,
+            1.35,
+            None,
+        );
 
         // Dramatic volcanic crag peaks framing the Stronghold skyline.
         add_prop_abs(

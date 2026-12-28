@@ -462,7 +462,11 @@ impl VengeanceStoryManager {
         if let Some(m) = self.check_milestone_unlocks() {
             return Some(m);
         }
-        Some(format!("CLUE RELIC ({}/9): {}", self.collected_clue_count(), clue_name))
+        Some(format!(
+            "CLUE RELIC ({}/9): {}",
+            self.collected_clue_count(),
+            clue_name
+        ))
     }
 
     pub fn collect_next_uncollected_clue(&mut self) -> Option<String> {
@@ -478,10 +482,19 @@ impl VengeanceStoryManager {
             }
             let matched = matches!(
                 (q.objective, tier),
-                (QuestObjectiveKind::DefeatShieldBrute, AshfangTier::IronhideShieldBrute)
-                    | (QuestObjectiveKind::DefeatCultistCourier, AshfangTier::HexPyreCultist)
-                    | (QuestObjectiveKind::DefeatDreadBoarCaptain, AshfangTier::DreadBoarOutrider)
-                    | (QuestObjectiveKind::SlayWarlordMalakor, AshfangTier::WarlordMalakor)
+                (
+                    QuestObjectiveKind::DefeatShieldBrute,
+                    AshfangTier::IronhideShieldBrute
+                ) | (
+                    QuestObjectiveKind::DefeatCultistCourier,
+                    AshfangTier::HexPyreCultist
+                ) | (
+                    QuestObjectiveKind::DefeatDreadBoarCaptain,
+                    AshfangTier::DreadBoarOutrider
+                ) | (
+                    QuestObjectiveKind::SlayWarlordMalakor,
+                    AshfangTier::WarlordMalakor
+                )
             );
             if matched {
                 q.current_count = (q.current_count + 1).min(q.required_count);
@@ -521,7 +534,10 @@ impl VengeanceStoryManager {
                 (q.objective, zone),
                 (QuestObjectiveKind::ClearOuterCamp, CampZone::OuterScout)
                     | (QuestObjectiveKind::ClearMidPalisade, CampZone::MidPalisade)
-                    | (QuestObjectiveKind::BreakDrakesChains, CampZone::PerimeterWarCamp)
+                    | (
+                        QuestObjectiveKind::BreakDrakesChains,
+                        CampZone::PerimeterWarCamp
+                    )
             );
             if matched {
                 q.current_count = (q.current_count + 1).min(q.required_count);
@@ -588,7 +604,11 @@ impl VengeanceStoryManager {
         self.weapon_blueprints -= 1;
         self.weapon_forge_tier[idx] += 1;
         let new_tier = self.weapon_forge_tier[idx];
-        Ok(format!("{} forged to Tier {}!", get_weapon_def(id).short_name, new_tier))
+        Ok(format!(
+            "{} forged to Tier {}!",
+            get_weapon_def(id).short_name,
+            new_tier
+        ))
     }
 
     pub fn potion_upgrade_cost_gold(&self) -> i32 {
