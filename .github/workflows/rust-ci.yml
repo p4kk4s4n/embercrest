@@ -22,6 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Linux GUI/audio deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev
+
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.101.0"
@@ -41,6 +47,34 @@ jobs:
       - name: Check WASM target
         if: success() || failure()
         run: cargo check --workspace --target wasm32-unknown-unknown --keep-going
+
+      - name: Build release binary
+        if: success()
+        run: cargo build --release --bin embercrest
+
+      - name: Stage playable package (Linux)
+        if: success() && runner.os == 'Linux'
+        run: |
+          mkdir -p dist-rust
+          cp target/release/embercrest dist-rust/
+          cp -r assets dist-rust/
+          if [ -f version.json ]; then cp version.json dist-rust/; fi
+
+      - name: Stage playable package (Windows)
+        if: success() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-rust | Out-Null
+          Copy-Item target/release/embercrest.exe dist-rust/
+          Copy-Item -Recurse assets dist-rust/
+          if (Test-Path version.json) { Copy-Item version.json dist-rust/ }
+
+      - name: Upload playable artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: embercrest-rust-${{ matrix.os }}
+          path: dist-rust/
 
       - name: Check formatting
         if: success() || failure()
