@@ -47,7 +47,11 @@ fn procedural_meshes_are_valid_and_smooth() {
     let mut ctrl = [[Vec3::ZERO; 4]; 4];
     for (r, row) in ctrl.iter_mut().enumerate() {
         for (c, cell) in row.iter_mut().enumerate() {
-            *cell = Vec3::new(c as f32 * 0.3, -(r as f32) * 0.4, (c as f32 * 0.3).sin() * 0.1);
+            *cell = Vec3::new(
+                c as f32 * 0.3,
+                -(r as f32) * 0.4,
+                (c as f32 * 0.3).sin() * 0.1,
+            );
         }
     }
     let cape = build_cubic_bezier_patch(&ctrl, (6, 6), 0.04, WHITE, MAT_CLOTH);
@@ -62,7 +66,10 @@ fn procedural_meshes_are_valid_and_smooth() {
     let mut combined = MeshData::new();
     combined.append(&ico, Mat4::IDENTITY, "Head", None, None);
     combined.append(&blade, Mat4::from_translation(Vec3::X), "Blade", None, None);
-    assert_eq!(combined.triangle_count(), ico.triangle_count() + blade.triangle_count());
+    assert_eq!(
+        combined.triangle_count(),
+        ico.triangle_count() + blade.triangle_count()
+    );
     assert_eq!(combined.sub_meshes.len(), 2);
 }
 
@@ -89,9 +96,27 @@ fn world_textures_generate_256x256_tiles() {
 #[test]
 fn ribbon_trail_hermite_subdivision() {
     let mut trail = RibbonTrail::new(12);
-    trail.emit(Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, 0.2, 0.0), WHITE, WHITE, 0.3);
-    trail.emit(Vec3::new(0.6, 1.2, 0.3), Vec3::new(0.3, 0.3, 0.1), WHITE, WHITE, 0.3);
-    trail.emit(Vec3::new(1.1, 0.9, 0.8), Vec3::new(0.5, 0.2, 0.3), WHITE, WHITE, 0.3);
+    trail.emit(
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(0.0, 0.2, 0.0),
+        WHITE,
+        WHITE,
+        0.3,
+    );
+    trail.emit(
+        Vec3::new(0.6, 1.2, 0.3),
+        Vec3::new(0.3, 0.3, 0.1),
+        WHITE,
+        WHITE,
+        0.3,
+    );
+    trail.emit(
+        Vec3::new(1.1, 0.9, 0.8),
+        Vec3::new(0.5, 0.2, 0.3),
+        WHITE,
+        WHITE,
+        0.3,
+    );
     let strip = trail.generate_hermite_strip(4);
     assert_eq!(strip.len(), 9);
 }

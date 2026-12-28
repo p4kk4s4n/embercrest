@@ -254,8 +254,11 @@ impl ShaderPipeline {
         let scene_size = (size.0.max(1), size.1.max(1));
         let fog_color = Vec3::new(FOG_R, FOG_G, FOG_B);
 
-        let frame_buffer =
-            create_uniform_buffer(device, "frame_u", std::mem::size_of::<FrameUniforms>() as u64);
+        let frame_buffer = create_uniform_buffer(
+            device,
+            "frame_u",
+            std::mem::size_of::<FrameUniforms>() as u64,
+        );
         let sky_buffer =
             create_uniform_buffer(device, "sky_u", std::mem::size_of::<SkyUniforms>() as u64);
         let post_buffer =
@@ -646,13 +649,8 @@ impl ShaderPipeline {
             cache: None,
         });
 
-        let white_tex = Self::upload_rgba_texture(
-            device,
-            queue,
-            "white_1x1",
-            &white_pixel_rgba(),
-            false,
-        );
+        let white_tex =
+            Self::upload_rgba_texture(device, queue, "white_1x1", &white_pixel_rgba(), false);
 
         Self {
             quality,

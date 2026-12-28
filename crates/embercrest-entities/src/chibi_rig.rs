@@ -412,11 +412,9 @@ impl HorseRigState {
         p[HorseBoneId::FrontElbowR as usize].local_rot = Quat::from_rotation_x(fr.max(0.0) * 1.05);
 
         p[HorseBoneId::RearHipL as usize].local_rot = Quat::from_rotation_x(rl);
-        p[HorseBoneId::RearKneeL as usize].local_rot =
-            Quat::from_rotation_x(-rl.max(0.0) * 1.05);
+        p[HorseBoneId::RearKneeL as usize].local_rot = Quat::from_rotation_x(-rl.max(0.0) * 1.05);
         p[HorseBoneId::RearHipR as usize].local_rot = Quat::from_rotation_x(rr);
-        p[HorseBoneId::RearKneeR as usize].local_rot =
-            Quat::from_rotation_x(-rr.max(0.0) * 1.05);
+        p[HorseBoneId::RearKneeR as usize].local_rot = Quat::from_rotation_x(-rr.max(0.0) * 1.05);
 
         p[HorseBoneId::Root as usize].local_pos = pos;
         p[HorseBoneId::Root as usize].local_rot = Quat::from_rotation_y(yaw);
@@ -609,8 +607,12 @@ impl DrakeRigState {
                 ],
             ),
         ] {
-            p[bones[0] as usize].local_rot =
-                Quat::from_euler(EulerRot::ZXY, side * flap * wing_amp, 0.0, side * fold * 0.4);
+            p[bones[0] as usize].local_rot = Quat::from_euler(
+                EulerRot::ZXY,
+                side * flap * wing_amp,
+                0.0,
+                side * fold * 0.4,
+            );
             p[bones[1] as usize].local_rot =
                 Quat::from_rotation_z(side * (lag * wing_amp * 0.65 + fold * 0.55));
             p[bones[2] as usize].local_rot =
@@ -650,8 +652,7 @@ impl DrakeRigState {
             p[DrakeBoneId::RearKneeL as usize].local_rot =
                 Quat::from_rotation_x(-(-s).max(0.0) * 0.8);
             p[DrakeBoneId::RearHipR as usize].local_rot = Quat::from_rotation_x(s);
-            p[DrakeBoneId::RearKneeR as usize].local_rot =
-                Quat::from_rotation_x(-s.max(0.0) * 0.8);
+            p[DrakeBoneId::RearKneeR as usize].local_rot = Quat::from_rotation_x(-s.max(0.0) * 0.8);
         }
 
         p[DrakeBoneId::Pelvis as usize].local_pos = params.pos;

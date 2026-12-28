@@ -142,9 +142,7 @@ impl MeshData {
 
     pub fn apply_material(&mut self, spec: MaterialSpec) {
         let p = Vec2::new(spec.metallic, spec.roughness);
-        for m in &mut self.mat_params {
-            *m = p;
-        }
+        self.mat_params.fill(p);
         for sm in &mut self.sub_meshes {
             sm.material = spec;
         }
@@ -167,10 +165,7 @@ impl MeshData {
 
         for i in 0..other.positions.len() {
             let p = transform.transform_point3(other.positions[i]);
-            let n = safe_normalize(
-                normal_mat.transform_vector3(other.normals[i]),
-                Vec3::Y,
-            );
+            let n = safe_normalize(normal_mat.transform_vector3(other.normals[i]), Vec3::Y);
             let uv = other.uvs.get(i).copied().unwrap_or(Vec2::ZERO);
             let mat_p = match override_mat {
                 Some(m) => Vec2::new(m.metallic, m.roughness),
@@ -220,7 +215,7 @@ impl MeshData {
 
     pub fn recalculate_smooth_normals(&mut self) {
         self.normals.fill(Vec3::ZERO);
-        for tri in self.indices.chunks_exact(3) {
+        for tri in self.indices.as_chunks::<3>().0 {
             let i0 = tri[0] as usize;
             let i1 = tri[1] as usize;
             let i2 = tri[2] as usize;
@@ -521,7 +516,11 @@ pub fn build_lathe_catmull_rom(
         } else {
             profile[i + 1]
         };
-        let end_step = if i + 2 == profile.len() { steps } else { steps - 1 };
+        let end_step = if i + 2 == profile.len() {
+            steps
+        } else {
+            steps - 1
+        };
         for s in 0..=end_step {
             let t = s as f32 / steps as f32;
             pts.push(eval_catmull_rom(p0, p1, p2, p3, t));

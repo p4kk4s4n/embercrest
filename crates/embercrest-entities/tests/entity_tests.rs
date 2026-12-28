@@ -60,22 +60,30 @@ fn drake_37_bone_rig_articulates_neck_jaw_tail_wings_and_torso() {
         });
     }
     let poses = rig.local_poses();
-    assert!(poses[DrakeBoneId::MidTorso as usize]
-        .local_rot
-        .angle_between(Quat::IDENTITY)
-        > 0.15);
-    assert!(poses[DrakeBoneId::Jaw as usize]
-        .local_rot
-        .angle_between(Quat::IDENTITY)
-        > 0.35);
-    assert!(poses[DrakeBoneId::WingElbowL as usize]
-        .local_rot
-        .angle_between(Quat::IDENTITY)
-        > 0.01);
-    assert!(poses[DrakeBoneId::WingFinger2R as usize]
-        .local_rot
-        .angle_between(Quat::IDENTITY)
-        > 0.1);
+    assert!(
+        poses[DrakeBoneId::MidTorso as usize]
+            .local_rot
+            .angle_between(Quat::IDENTITY)
+            > 0.15
+    );
+    assert!(
+        poses[DrakeBoneId::Jaw as usize]
+            .local_rot
+            .angle_between(Quat::IDENTITY)
+            > 0.35
+    );
+    assert!(
+        poses[DrakeBoneId::WingElbowL as usize]
+            .local_rot
+            .angle_between(Quat::IDENTITY)
+            > 0.01
+    );
+    assert!(
+        poses[DrakeBoneId::WingFinger2R as usize]
+            .local_rot
+            .angle_between(Quat::IDENTITY)
+            > 0.1
+    );
     assert!(
         poses[DrakeBoneId::Tail1 as usize].local_rot
             != poses[DrakeBoneId::FlameTip as usize].local_rot
@@ -88,13 +96,7 @@ fn six_classes_and_enemy_ai_and_drake_taming() {
     assert_eq!(classes.len(), 6);
     assert_eq!(complementary_party_classes(classes[0].id).len(), 3);
 
-    let mut boar = CombatEnemy::create(
-        10,
-        0,
-        AshfangTier::DreadBoarOutrider,
-        Vec3::ZERO,
-        0.0,
-    );
+    let mut boar = CombatEnemy::create(10, 0, AshfangTier::DreadBoarOutrider, Vec3::ZERO, 0.0);
     let inp = EnemyAiStepInput {
         target_slot: 0,
         target_pos: Vec3::new(0.0, 0.0, 12.0),

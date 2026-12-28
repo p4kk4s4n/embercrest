@@ -91,11 +91,15 @@ pub fn step_enemy_ai<F: Fn(f32, f32) -> f32>(
         });
     }
 
-    let speed_mult = (if e.enraged { 1.28 } else { 1.0 })
-        * (if e.slow_timer > 0.0 { 0.55 } else { 1.0 });
+    let speed_mult =
+        (if e.enraged { 1.28 } else { 1.0 }) * (if e.slow_timer > 0.0 { 0.55 } else { 1.0 });
     let dist = dist_2d(e.pos.x, e.pos.z, input.target_pos.x, input.target_pos.z);
     let to_target = safe_normalize(
-        Vec3::new(input.target_pos.x - e.pos.x, 0.0, input.target_pos.z - e.pos.z),
+        Vec3::new(
+            input.target_pos.x - e.pos.x,
+            0.0,
+            input.target_pos.z - e.pos.z,
+        ),
         Vec3::Z,
     );
 
