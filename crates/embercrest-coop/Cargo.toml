@@ -1,0 +1,11 @@
+[package]
+name = "embercrest-coop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+embercrest-core.workspace = true
+embercrest-entities.workspace = true
+glam.workspace = true
+serde.workspace = true

@@ -6,6 +6,8 @@ members = [
     "crates/embercrest-combat",
     "crates/embercrest-story",
     "crates/embercrest-render",
+    "crates/embercrest-entities",
+    "crates/embercrest-coop",
 ]
 
 [workspace.package]
@@ -17,7 +19,9 @@ license = "MIT"
 bitflags = { version = "2.6", features = ["serde"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 embercrest-combat = { path = "crates/embercrest-combat" }
+embercrest-coop = { path = "crates/embercrest-coop" }
 embercrest-core = { path = "crates/embercrest-core" }
+embercrest-entities = { path = "crates/embercrest-entities" }
 embercrest-render = { path = "crates/embercrest-render" }
 embercrest-world = { path = "crates/embercrest-world" }
 glam = { version = "0.29", features = ["serde"] }

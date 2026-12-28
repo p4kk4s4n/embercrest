@@ -5,7 +5,8 @@ use embercrest_core::math::{
     fbm_2d, ray_intersect_aabb, ray_intersect_sphere, Rng, SpringDamper, SpringDamper3,
 };
 use embercrest_core::rig_contract::{
-    BoneId, HeroClassId, SocketId, BONE_COUNT, HERO_CLASS_COUNT, SOCKET_COUNT,
+    BoneId, DrakeBoneId, HeroClassId, HorseBoneId, SocketId, BONE_COUNT, DRAKE_BONE_COUNT,
+    HERO_CLASS_COUNT, HORSE_BONE_COUNT, SOCKET_COUNT,
 };
 use glam::{Vec2, Vec3};
 
@@ -164,6 +165,11 @@ fn ray_intersections_hit_and_miss() {
 #[test]
 fn rig_contract_is_acyclic_and_complete() {
     assert_eq!(BoneId::ALL.len(), BONE_COUNT);
+    assert_eq!(BONE_COUNT, 19);
+    assert_eq!(HorseBoneId::ALL.len(), HORSE_BONE_COUNT);
+    assert_eq!(HORSE_BONE_COUNT, 23);
+    assert_eq!(DrakeBoneId::ALL.len(), DRAKE_BONE_COUNT);
+    assert_eq!(DRAKE_BONE_COUNT, 37);
     assert_eq!(SocketId::ALL.len(), SOCKET_COUNT);
     assert_eq!(HeroClassId::ALL.len(), HERO_CLASS_COUNT);
 
@@ -176,6 +182,28 @@ fn rig_contract_is_acyclic_and_complete() {
             assert!(steps <= BONE_COUNT, "cycle detected in BoneId hierarchy");
         }
         assert_eq!(cur, BoneId::Root);
+    }
+
+    for bone in HorseBoneId::ALL {
+        let mut cur = bone;
+        let mut steps = 0;
+        while let Some(parent) = cur.parent() {
+            cur = parent;
+            steps += 1;
+            assert!(steps <= HORSE_BONE_COUNT, "cycle in HorseBoneId hierarchy");
+        }
+        assert_eq!(cur, HorseBoneId::Root);
+    }
+
+    for bone in DrakeBoneId::ALL {
+        let mut cur = bone;
+        let mut steps = 0;
+        while let Some(parent) = cur.parent() {
+            cur = parent;
+            steps += 1;
+            assert!(steps <= DRAKE_BONE_COUNT, "cycle in DrakeBoneId hierarchy");
+        }
+        assert_eq!(cur, DrakeBoneId::Pelvis);
     }
 
     assert_eq!(SocketId::WeaponSocket.host_bone(), BoneId::HandR);
