@@ -112,7 +112,7 @@ pub struct ProceduralDialogueEngine {
 
 impl Default for ProceduralDialogueEngine {
     fn default() -> Self {
-        Self::new(0x00D1_A106_E202_6)
+        Self::new(0x0D1A_106E_2026)
     }
 }
 

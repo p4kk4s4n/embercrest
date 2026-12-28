@@ -444,7 +444,7 @@ impl SettlementBuilder {
     /// Generates all 9 villages across 3 tiers and registers plateaus and Catmull-Rom roads.
     pub fn build_layout(&mut self, world: &mut WorldGen) {
         self.settlements.clear();
-        let mut rng = Rng::new(world.seed() ^ 0x5E77_1E20_26);
+        let mut rng = Rng::new(world.seed() ^ 0x005E_771E_2026);
 
         struct Def {
             name: &'static str,

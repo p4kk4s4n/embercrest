@@ -1,4 +1,4 @@
-use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 use embercrest_core::config::{
     OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z, STRONGHOLD_WORLD_X, STRONGHOLD_WORLD_Z,
@@ -408,8 +408,8 @@ impl CampBuilder {
 
         let yaw_base = -FRAC_PI_4;
         let base_y = 18.0;
-        let fwd = Vec3::new(0.7071, 0.0, -0.7071);
-        let right = Vec3::new(0.7071, 0.0, 0.7071);
+        let fwd = Vec3::new(FRAC_1_SQRT_2, 0.0, -FRAC_1_SQRT_2);
+        let right = Vec3::new(FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2);
         let center = c.center;
         let to_world = |lr: f32, lf: f32| -> Vec2 {
             Vec2::new(
@@ -739,7 +739,7 @@ impl CampBuilder {
 
     pub fn build_layout(&mut self, world: &mut WorldGen, settlements: &SettlementBuilder) {
         self.camps.clear();
-        let mut rng = Rng::new(world.seed() ^ 0xA54F_4A62_026);
+        let mut rng = Rng::new(world.seed() ^ 0x0A54_F4A6_2026);
 
         let mut accepted: Vec<Vec2> = Vec::new();
         let target_camps = 15;
