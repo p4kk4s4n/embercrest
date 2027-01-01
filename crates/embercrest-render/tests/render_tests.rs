@@ -181,4 +181,9 @@ fn rig_mesh_kits_have_valid_geometry() {
     let m = embercrest_render::rig_meshes::MountPartMeshes::build();
     assert!(m.horse_torso.validate_geometry(1e-2) && m.horse_head.validate_geometry(1e-2));
     assert!(m.drake_torso.validate_geometry(1e-2) && m.drake_wing_membrane.validate_geometry(1e-2));
+
+    let p = embercrest_render::rig_meshes::WorldPropMeshes::build();
+    assert!(p.firepit_stone.validate_geometry(1e-2) && p.charred_log.validate_geometry(1e-2));
+    assert!(p.flame_tongue.validate_geometry(1e-2) && p.cottage_roof.validate_geometry(1e-2));
+    assert!(p.tree_trunk.validate_geometry(1e-2) && p.tree_canopy.validate_geometry(1e-2));
 }

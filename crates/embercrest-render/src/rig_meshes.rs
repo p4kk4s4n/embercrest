@@ -191,3 +191,78 @@ impl MountPartMeshes {
         }
     }
 }
+
+/// Smooth procedural world props: campfire pit, village buildings, camp tents & chibi trees.
+pub struct WorldPropMeshes {
+    pub firepit_stone: MeshData,
+    pub charred_log: MeshData,
+    pub flame_tongue: MeshData,
+    pub ember_spark: MeshData,
+    pub cottage_wall: MeshData,
+    pub cottage_roof: MeshData,
+    pub watchtower: MeshData,
+    pub war_tent: MeshData,
+    pub palisade_post: MeshData,
+    pub tree_trunk: MeshData,
+    pub tree_canopy: MeshData,
+}
+
+impl WorldPropMeshes {
+    pub fn build() -> Self {
+        let firepit_stone =
+            build_superellipsoid(Vec3::new(0.24, 0.16, 0.20), (0.85, 0.85), (12, 8), WHITE, MAT_WOOD);
+        let charred_log = build_tapered_capsule(0.085, 0.075, 0.92, (10, 5), WHITE, MAT_WOOD);
+        let flame_profile = [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(0.26, 0.16),
+            Vec2::new(0.22, 0.42),
+            Vec2::new(0.11, 0.72),
+            Vec2::new(0.0, 0.98),
+        ];
+        let flame_tongue = build_lathe_catmull_rom(&flame_profile, 14, 4, WHITE, MAT_CLOTH);
+        let ember_spark = build_loop_icosphere(0.065, 1, WHITE, MAT_GOLD);
+
+        let cottage_wall = build_beveled_box(Vec3::new(4.2, 2.8, 3.6), 0.12, WHITE, MAT_WOOD);
+        let roof_profile = [
+            Vec2::new(3.2, 0.0),
+            Vec2::new(2.7, 0.65),
+            Vec2::new(1.5, 1.55),
+            Vec2::new(0.0, 2.25),
+        ];
+        let cottage_roof = build_lathe_catmull_rom(&roof_profile, 4, 3, WHITE, MAT_CLOTH);
+
+        let watchtower = build_beveled_box(Vec3::new(2.4, 6.2, 2.4), 0.1, WHITE, MAT_WOOD);
+        let tent_profile = [
+            Vec2::new(2.3, 0.0),
+            Vec2::new(1.6, 1.1),
+            Vec2::new(0.6, 2.1),
+            Vec2::new(0.0, 2.65),
+        ];
+        let war_tent = build_lathe_catmull_rom(&tent_profile, 10, 3, WHITE, MAT_CLOTH);
+        let palisade_post = build_tapered_capsule(0.18, 0.05, 2.8, (8, 4), WHITE, MAT_WOOD);
+
+        let tree_trunk = build_tapered_capsule(0.32, 0.18, 2.2, (10, 4), WHITE, MAT_WOOD);
+        let canopy_profile = [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(1.85, 0.35),
+            Vec2::new(1.35, 1.6),
+            Vec2::new(0.82, 2.65),
+            Vec2::new(0.0, 3.7),
+        ];
+        let tree_canopy = build_lathe_catmull_rom(&canopy_profile, 12, 3, WHITE, MAT_CLOTH);
+
+        Self {
+            firepit_stone,
+            charred_log,
+            flame_tongue,
+            ember_spark,
+            cottage_wall,
+            cottage_roof,
+            watchtower,
+            war_tent,
+            palisade_post,
+            tree_trunk,
+            tree_canopy,
+        }
+    }
+}

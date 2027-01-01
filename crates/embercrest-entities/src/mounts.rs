@@ -239,7 +239,7 @@ impl MountSystem {
             .sqrt()
             .clamp(0.0, 1.0);
         if move_mag > 0.08 {
-            let local_yaw = input.move_x.atan2(input.move_z);
+            let local_yaw = (-input.move_x).atan2(input.move_z);
             let target_yaw = wrap_angle(input.aim_yaw + local_yaw);
             let delta = wrap_angle(target_yaw - self.yaw);
             let turn_speed = if self.active_mount == ActiveMount::Horse {

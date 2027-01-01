@@ -11,11 +11,11 @@ use embercrest_audio::engine::AudioBackend;
 use embercrest_combat::combat::{CombatInput, EnemyState};
 use embercrest_coop::party::PartySlotMode;
 use embercrest_core::config::{
-    APP_TITLE, DEFAULT_OUTLINE_WIDTH, INK_B, INK_G, INK_R, SHADOW_ORTHO_HALF, SUN_DIR_X, SUN_DIR_Y,
-    SUN_DIR_Z,
+    APP_TITLE, DEFAULT_OUTLINE_WIDTH, INK_B, INK_G, INK_R, OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z,
+    SHADOW_ORTHO_HALF, SUN_DIR_X, SUN_DIR_Y, SUN_DIR_Z,
 };
 use embercrest_core::input::{ActionBits, PlayerInputFrame};
-use embercrest_core::math::{dist_2d, mat4_from_pos_yaw_scale, ColorRgba};
+use embercrest_core::math::{dist_2d, mat4_from_pos_quat_scale, mat4_from_pos_yaw_scale, ColorRgba};
 use embercrest_core::rig_contract::{BoneId, DrakeBoneId, HeroClassId, HorseBoneId, SocketId};
 use embercrest_core::types::{AshfangTier, NpcArchetype};
 use embercrest_entities::mounts::ActiveMount;
@@ -27,12 +27,13 @@ use embercrest_render::pipeline::{
     RibbonGpuVertex, ShaderPipeline, SkyUniforms,
 };
 use embercrest_render::procedural_mesh::{
-    build_beveled_box, build_superellipsoid, MeshData, MAT_FOLIAGE, MAT_STONE, MAT_WOOD,
+    build_beveled_box, MeshData, MAT_FOLIAGE, MAT_STONE,
 };
 use embercrest_render::ribbon_trail::RibbonTrail;
-use embercrest_render::rig_meshes::{HumanoidPartMeshes, MountPartMeshes};
+use embercrest_render::rig_meshes::{HumanoidPartMeshes, MountPartMeshes, WorldPropMeshes};
 use embercrest_render::world_textures::WorldTextureSet;
-use glam::{Mat4, Vec2, Vec3};
+use embercrest_world::settlements::BuildingKind;
+use glam::{Mat4, Quat, Vec2, Vec3};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
@@ -193,6 +194,46 @@ impl GpuMountKit {
     }
 }
 
+struct GpuWorldPropKit {
+    firepit_stone: GpuMesh,
+    charred_log: GpuMesh,
+    flame_tongue: GpuMesh,
+    ember_spark: GpuMesh,
+    cottage_wall: GpuMesh,
+    cottage_roof: GpuMesh,
+    watchtower: GpuMesh,
+    war_tent: GpuMesh,
+    palisade_post: GpuMesh,
+    tree_trunk: GpuMesh,
+    tree_canopy: GpuMesh,
+}
+
+impl GpuWorldPropKit {
+    fn upload(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        let m = WorldPropMeshes::build();
+        let up = |d: &MeshData| ShaderPipeline::upload_mesh(device, queue, d);
+        Self {
+            firepit_stone: up(&m.firepit_stone),
+            charred_log: up(&m.charred_log),
+            flame_tongue: up(&m.flame_tongue),
+            ember_spark: up(&m.ember_spark),
+            cottage_wall: up(&m.cottage_wall),
+            cottage_roof: up(&m.cottage_roof),
+            watchtower: up(&m.watchtower),
+            war_tent: up(&m.war_tent),
+            palisade_post: up(&m.palisade_post),
+            tree_trunk: up(&m.tree_trunk),
+            tree_canopy: up(&m.tree_canopy),
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+enum WebAudioAsset {
+    Music(embercrest_audio::manifest::MusicTrackId, Vec<u8>),
+    WeaponAtlas(Vec<u8>, String),
+}
+
 struct GpuState {
     window: Arc<Window>,
     surface: wgpu::Surface<'static>,
@@ -205,10 +246,11 @@ struct GpuState {
     egui_renderer: egui_wgpu::Renderer,
     _grass_tex: GpuTexture,
     terrain_mesh: GpuMesh,
+    terrain_center: Vec3,
     humanoids: GpuHumanoidKit,
     mounts: GpuMountKit,
+    props: GpuWorldPropKit,
     pillar_mesh: GpuMesh,
-    fire_orb_mesh: GpuMesh,
     ribbon_vb: wgpu::Buffer,
     draw_pool: Vec<DrawSlot>,
 }
@@ -611,21 +653,14 @@ async fn init_gpu_async(
     let terrain_mesh = ShaderPipeline::upload_mesh(&device, &queue, &terrain_data);
     let humanoids = GpuHumanoidKit::upload(&device, &queue);
     let mounts = GpuMountKit::upload(&device, &queue);
+    let props = GpuWorldPropKit::upload(&device, &queue);
     let pillar_data = build_beveled_box(
         Vec3::new(0.85, 2.2, 0.85),
         0.08,
         ColorRgba::new(178, 168, 152, 255),
         MAT_STONE,
     );
-    let fire_data = build_superellipsoid(
-        Vec3::new(0.34, 0.44, 0.34),
-        (0.9, 0.9),
-        (14, 10),
-        ColorRgba::new(255, 162, 54, 255),
-        MAT_WOOD,
-    );
     let pillar_mesh = ShaderPipeline::upload_mesh(&device, &queue, &pillar_data);
-    let fire_orb_mesh = ShaderPipeline::upload_mesh(&device, &queue, &fire_data);
     let ribbon_vb = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("ribbon_vb"),
         size: (RIBBON_MAX_VERTS * std::mem::size_of::<RibbonGpuVertex>()) as u64,
@@ -699,10 +734,11 @@ async fn init_gpu_async(
         egui_renderer,
         _grass_tex: grass_tex,
         terrain_mesh,
+        terrain_center: Vec3::new(OAKHAVEN_WORLD_X, 0.0, OAKHAVEN_WORLD_Z),
         humanoids,
         mounts,
+        props,
         pillar_mesh,
-        fire_orb_mesh,
         ribbon_vb,
         draw_pool,
     }
@@ -712,6 +748,8 @@ struct App {
     state: GameState,
     audio_out: AudioOutputHandle,
     gpu: Rc<RefCell<Option<GpuState>>>,
+    #[cfg(target_arch = "wasm32")]
+    web_audio_queue: Rc<RefCell<Vec<WebAudioAsset>>>,
     init_started: bool,
     keys: HashSet<KeyCode>,
     right_mouse_down: bool,
@@ -733,10 +771,47 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         state.load_real_audio_assets(".");
         let audio_out = AudioOutputHandle::start(state.mixer.clone());
+        #[cfg(target_arch = "wasm32")]
+        let web_audio_queue: Rc<RefCell<Vec<WebAudioAsset>>> = Rc::new(RefCell::new(Vec::new()));
+        #[cfg(target_arch = "wasm32")]
+        {
+            use embercrest_audio::manifest::MusicTrackId;
+            let q = Rc::clone(&web_audio_queue);
+            wasm_bindgen_futures::spawn_local(async move {
+                async fn fetch_bytes(url: &str) -> Option<Vec<u8>> {
+                    use wasm_bindgen::JsCast;
+                    use wasm_bindgen_futures::JsFuture;
+                    let win = web_sys::window()?;
+                    let resp_val = JsFuture::from(win.fetch_with_str(url)).await.ok()?;
+                    let resp: web_sys::Response = resp_val.dyn_into().ok()?;
+                    if !resp.ok() {
+                        return None;
+                    }
+                    let buf_val = JsFuture::from(resp.array_buffer().ok()?).await.ok()?;
+                    Some(js_sys::Uint8Array::new(&buf_val).to_vec())
+                }
+                for track in MusicTrackId::ALL {
+                    let url = format!("./{}", track.rel_path());
+                    if let Some(bytes) = fetch_bytes(&url).await {
+                        q.borrow_mut().push(WebAudioAsset::Music(track, bytes));
+                    }
+                }
+                if let (Some(ogg), Some(csv_bytes)) = (
+                    fetch_bytes("./assets/audio/sfx/9weapons_36takes.ogg").await,
+                    fetch_bytes("./assets/audio/sfx/9weapons_36takes_cuesheet.csv").await,
+                ) {
+                    if let Ok(csv_text) = String::from_utf8(csv_bytes) {
+                        q.borrow_mut().push(WebAudioAsset::WeaponAtlas(ogg, csv_text));
+                    }
+                }
+            });
+        }
         Self {
             state,
             audio_out,
             gpu: Rc::new(RefCell::new(None)),
+            #[cfg(target_arch = "wasm32")]
+            web_audio_queue,
             init_started: false,
             keys: HashSet::new(),
             right_mouse_down: false,
@@ -887,6 +962,27 @@ impl App {
         let (frame_in, combat_in) = self.build_inputs();
         self.state.step(&frame_in, &combat_in, dt);
 
+        #[cfg(target_arch = "wasm32")]
+        {
+            let loaded: Vec<WebAudioAsset> = self.web_audio_queue.borrow_mut().drain(..).collect();
+            for item in loaded {
+                match item {
+                    WebAudioAsset::Music(track, bytes) => {
+                        if self.state.audio.load_music_ogg_bytes(track, &bytes).is_ok()
+                            && self.state.audio.active_music() == track
+                        {
+                            self.state
+                                .audio
+                                .set_music_track(track, &mut self.state.mixer);
+                        }
+                    }
+                    WebAudioAsset::WeaponAtlas(ogg, csv_text) => {
+                        let _ = self.state.audio.load_weapon_atlas_bytes(&ogg, &csv_text);
+                    }
+                }
+            }
+        }
+
         let mut hud_actions = HudActions::default();
         {
             let mut gpu_ref = self.gpu.borrow_mut();
@@ -908,6 +1004,13 @@ impl App {
             let aspect = w as f32 / h as f32;
 
             let leader_pos = self.state.party.slots()[0].pos;
+            if dist_2d(leader_pos.x, leader_pos.z, gpu.terrain_center.x, gpu.terrain_center.z)
+                > 24.0
+            {
+                let patch = build_terrain_patch(&self.state);
+                gpu.terrain_mesh = ShaderPipeline::upload_mesh(&gpu.device, &gpu.queue, &patch);
+                gpu.terrain_center = leader_pos;
+            }
             let cam = self.state.camera.camera();
             let view_proj = cam.view_proj(aspect, 0.2, 650.0);
             let sun_dir = Vec3::new(SUN_DIR_X, SUN_DIR_Y, SUN_DIR_Z).normalize();
@@ -922,11 +1025,18 @@ impl App {
                 160.0,
             );
             let light_vp = light_proj * light_view;
-            let fire_pos = leader_pos + Vec3::new(0.0, 0.8, -3.2);
+            // Anchor Oakhaven campfire at fixed world coordinates (never moves with player).
+            let fire_y = self
+                .state
+                .world
+                .sample_height(OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z + 1.5);
+            let fire_base = Vec3::new(OAKHAVEN_WORLD_X, fire_y, OAKHAVEN_WORLD_Z + 1.5);
+            let t_sec = self.state.elapsed_sec;
+            let flicker = 0.88 + (t_sec * 11.3).sin() * 0.08 + (t_sec * 17.7).cos() * 0.06;
             let lights = [PointLight {
-                position: fire_pos,
-                color: Vec3::new(1.0, 0.62, 0.28),
-                radius: 16.0,
+                position: fire_base + Vec3::Y * 0.85,
+                color: Vec3::new(1.0 * flicker, 0.58 * flicker, 0.22 * flicker),
+                radius: 18.0 * flicker,
             }];
 
             let frame_u =
@@ -975,14 +1085,65 @@ impl App {
                 outline: false,
                 use_grass_tex: true,
             });
-            cmds.push(DrawCmd {
-                mesh: &gpu.fire_orb_mesh,
-                model: mat4_from_pos_yaw_scale(fire_pos, 0.0, Vec3::ONE),
-                tint: [1.0, 0.72, 0.28, 1.0],
-                emissive: 1.2,
-                outline: false,
-                use_grass_tex: false,
-            });
+            // Animated log-pit campfire at fixed Oakhaven world position.
+            for s in 0..8 {
+                let ang = s as f32 * std::f32::consts::TAU / 8.0;
+                let sp = fire_base + Vec3::new(ang.cos() * 0.72, 0.10, ang.sin() * 0.72);
+                cmds.push(DrawCmd {
+                    mesh: &gpu.props.firepit_stone,
+                    model: mat4_from_pos_yaw_scale(sp, ang, Vec3::ONE),
+                    tint: [0.46, 0.44, 0.48, 1.0],
+                    emissive: 0.0,
+                    outline: outlines,
+                    use_grass_tex: false,
+                });
+            }
+            for l in 0..4 {
+                let yaw = l as f32 * std::f32::consts::FRAC_PI_2 + 0.35;
+                let rot = Quat::from_rotation_y(yaw) * Quat::from_rotation_z(1.22);
+                let lp = fire_base + Vec3::new(yaw.cos() * 0.18, 0.18, yaw.sin() * 0.18);
+                cmds.push(DrawCmd {
+                    mesh: &gpu.props.charred_log,
+                    model: mat4_from_pos_quat_scale(lp, rot, Vec3::ONE),
+                    tint: [0.28, 0.18, 0.12, 1.0],
+                    emissive: 0.0,
+                    outline: outlines,
+                    use_grass_tex: false,
+                });
+            }
+            let flame_specs = [
+                (Vec3::new(0.0, 0.22, 0.0), 1.15, [1.0, 0.82, 0.28, 1.0], 1.35, 1.0),
+                (Vec3::new(0.16, 0.20, 0.08), 0.78, [1.0, 0.50, 0.14, 1.0], 1.15, 1.7),
+                (Vec3::new(-0.15, 0.20, -0.06), 0.72, [1.0, 0.42, 0.10, 1.0], 1.10, 2.3),
+            ];
+            for (off, sc, tint, em, phase) in flame_specs {
+                let sy = sc * (0.86 + (t_sec * (8.5 + phase)).sin() * 0.18);
+                let sxz = sc * (0.94 + (t_sec * (6.2 + phase)).cos() * 0.08);
+                let sway = (t_sec * (5.4 + phase)).sin() * 0.09;
+                cmds.push(DrawCmd {
+                    mesh: &gpu.props.flame_tongue,
+                    model: mat4_from_pos_yaw_scale(fire_base + off, sway, Vec3::new(sxz, sy, sxz)),
+                    tint,
+                    emissive: em,
+                    outline: false,
+                    use_grass_tex: false,
+                });
+            }
+            for e in 0..6 {
+                let cycle = (t_sec * 0.9 + e as f32 * 0.37) % 1.0;
+                let ang = e as f32 * 1.1 + t_sec * 1.4;
+                let r = 0.12 + cycle * 0.28;
+                let ep = fire_base + Vec3::new(ang.cos() * r, 0.55 + cycle * 1.65, ang.sin() * r);
+                let es = (1.0 - cycle) * 0.95;
+                cmds.push(DrawCmd {
+                    mesh: &gpu.props.ember_spark,
+                    model: mat4_from_pos_yaw_scale(ep, 0.0, Vec3::splat(es.max(0.15))),
+                    tint: [1.0, 0.72, 0.24, 1.0],
+                    emissive: 1.5,
+                    outline: false,
+                    use_grass_tex: false,
+                });
+            }
 
             // Articulated 19-bone party heroes (all 6 classes).
             for (i, slot) in self.state.party.slots().iter().enumerate() {
@@ -1114,10 +1275,10 @@ impl App {
                 });
             }
 
-            // Oakhaven ruin pillars.
+            // Fixed world-anchored Oakhaven ruin pillars (never follow player).
             for offset in [Vec3::new(-4.5, 0.0, -5.0), Vec3::new(4.8, 0.0, -5.6)] {
-                let px = leader_pos.x + offset.x;
-                let pz = leader_pos.z + offset.z;
+                let px = OAKHAVEN_WORLD_X + offset.x;
+                let pz = OAKHAVEN_WORLD_Z + offset.z;
                 let py = self.state.world.sample_height(px, pz);
                 cmds.push(DrawCmd {
                     mesh: &gpu.pillar_mesh,
@@ -1127,6 +1288,147 @@ impl App {
                     outline: outlines,
                     use_grass_tex: false,
                 });
+            }
+
+            // Real nearby settlement buildings (within 180m).
+            for s in self.state.settlements.settlements() {
+                if dist_2d(leader_pos.x, leader_pos.z, s.center.x, s.center.z) > 180.0 + s.radius {
+                    continue;
+                }
+                for b in &s.buildings {
+                    if dist_2d(leader_pos.x, leader_pos.z, b.pos.x, b.pos.z) > 120.0 {
+                        continue;
+                    }
+                    let sc = Vec3::splat(b.scale.max(0.5));
+                    match b.kind {
+                        BuildingKind::Cottage
+                        | BuildingKind::Longhouse
+                        | BuildingKind::BlacksmithForge
+                        | BuildingKind::GuildHall
+                        | BuildingKind::Stables => {
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.cottage_wall,
+                                model: mat4_from_pos_yaw_scale(b.pos + Vec3::Y * 1.4, b.yaw, sc),
+                                tint: [0.88, 0.82, 0.72, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.cottage_roof,
+                                model: mat4_from_pos_yaw_scale(b.pos + Vec3::Y * 2.7, b.yaw, sc),
+                                tint: [0.68, 0.42, 0.24, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                        }
+                        BuildingKind::Watchtower | BuildingKind::Gatehouse => {
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.watchtower,
+                                model: mat4_from_pos_yaw_scale(b.pos + Vec3::Y * 3.1, b.yaw, sc),
+                                tint: [0.58, 0.50, 0.42, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+            }
+
+            // Real nearby enemy camp props (within 150m).
+            for c in self.state.camps.camps() {
+                if dist_2d(leader_pos.x, leader_pos.z, c.center.x, c.center.z) > 150.0 + c.radius {
+                    continue;
+                }
+                for b in c.props.iter().take(24) {
+                    if dist_2d(leader_pos.x, leader_pos.z, b.pos.x, b.pos.z) > 110.0 {
+                        continue;
+                    }
+                    let sc = Vec3::splat(b.scale.max(0.5));
+                    match b.kind {
+                        BuildingKind::WarTent => {
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.war_tent,
+                                model: mat4_from_pos_yaw_scale(b.pos, b.yaw, sc),
+                                tint: [0.58, 0.20, 0.18, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                        }
+                        BuildingKind::PalisadeWall | BuildingKind::SpikedBarricade => {
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.palisade_post,
+                                model: mat4_from_pos_yaw_scale(b.pos, b.yaw, sc),
+                                tint: [0.40, 0.28, 0.18, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                        }
+                        BuildingKind::ObsidianTower | BuildingKind::ObsidianWall => {
+                            cmds.push(DrawCmd {
+                                mesh: &gpu.props.watchtower,
+                                model: mat4_from_pos_yaw_scale(b.pos + Vec3::Y * 3.1, b.yaw, sc),
+                                tint: [0.22, 0.18, 0.24, 1.0],
+                                emissive: 0.0,
+                                outline: outlines,
+                                use_grass_tex: false,
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+            }
+
+            // Deterministic stylized chibi trees scattered in nearby chunks.
+            let cell = 22i32;
+            let cx = (leader_pos.x / cell as f32).floor() as i32;
+            let cz = (leader_pos.z / cell as f32).floor() as i32;
+            for dz in -3..=3 {
+                for dx in -3..=3 {
+                    let gx = cx + dx;
+                    let gz = cz + dz;
+                    let h = ((gx.wrapping_mul(738_560_93)) ^ (gz.wrapping_mul(193_496_63))) as u32;
+                    if !h.is_multiple_of(3) {
+                        continue;
+                    }
+                    let tx = gx as f32 * cell as f32 + ((h & 0xFF) as f32 / 255.0 - 0.5) * 12.0;
+                    let tz =
+                        gz as f32 * cell as f32 + (((h >> 8) & 0xFF) as f32 / 255.0 - 0.5) * 12.0;
+                    if dist_2d(tx, tz, OAKHAVEN_WORLD_X, OAKHAVEN_WORLD_Z) < 16.0 {
+                        continue;
+                    }
+                    let (rw, _) = self.state.world.sample_road_weight(tx, tz);
+                    if rw > 0.2 {
+                        continue;
+                    }
+                    let ty = self.state.world.sample_height(tx, tz);
+                    let sc = 0.85 + (((h >> 16) & 0xFF) as f32 / 255.0) * 0.55;
+                    cmds.push(DrawCmd {
+                        mesh: &gpu.props.tree_trunk,
+                        model: mat4_from_pos_yaw_scale(Vec3::new(tx, ty, tz), 0.0, Vec3::splat(sc)),
+                        tint: [0.44, 0.28, 0.18, 1.0],
+                        emissive: 0.0,
+                        outline: false,
+                        use_grass_tex: false,
+                    });
+                    cmds.push(DrawCmd {
+                        mesh: &gpu.props.tree_canopy,
+                        model: mat4_from_pos_yaw_scale(
+                            Vec3::new(tx, ty + 1.55 * sc, tz),
+                            0.0,
+                            Vec3::splat(sc),
+                        ),
+                        tint: [0.24, 0.54, 0.26, 1.0],
+                        emissive: 0.0,
+                        outline: false,
+                        use_grass_tex: false,
+                    });
+                }
             }
 
             let draw_count = cmds.len().min(DRAW_POOL_CAP);

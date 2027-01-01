@@ -29,6 +29,19 @@ fn party_session_spawns_ai_companions_and_follows_leader() {
     party.apply_input_frame(&frame, &flat, FIXED_DT);
     assert!(party.slots()[0].pos.z > 0.1);
 
+    // Pressing Right (+move_x) while facing +Z (yaw=0) turns clockwise toward -X in RH Y-up.
+    let mut right_frame = PlayerInputFrame {
+        tick: 2,
+        slot_index: 0,
+        class_id: HeroClassId::VanguardKnight as u8,
+        move_x: PlayerInputFrame::quantize_axis(1.0),
+        ..PlayerInputFrame::default()
+    };
+    let prev_x = party.slots()[0].pos.x;
+    right_frame.set_actions(ActionBits::NONE);
+    party.apply_input_frame(&right_frame, &flat, FIXED_DT);
+    assert!(party.slots()[0].pos.x < prev_x);
+
     // Move leader far ahead and step AI companions.
     party.slots_mut()[0].pos = Vec3::new(0.0, 0.0, 20.0);
     let ai_start_z = party.slots()[1].pos.z;

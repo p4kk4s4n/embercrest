@@ -82,14 +82,22 @@ pub fn decode_ogg_mono(bytes: &[u8]) -> Result<PcmBuffer, String> {
     })
 }
 
-fn apply_seamless_fade(samples: &mut [f32], fade_len: usize) {
+/// True overlap-add loop crossfade so looping buffers have zero dip or click at seam boundaries.
+fn apply_loop_crossfade(samples: &mut Vec<f32>, fade_len: usize) {
     let n = samples.len();
-    let fl = fade_len.min(n / 2);
-    for i in 0..fl {
-        let t = i as f32 / fl.max(1) as f32;
-        samples[i] *= t;
-        samples[n - 1 - i] *= t;
+    let fl = fade_len.min(n / 4);
+    if fl < 2 {
+        return;
     }
+    let body_len = n - fl;
+    for i in 0..fl {
+        let t = i as f32 / fl as f32;
+        let angle = t * std::f32::consts::FRAC_PI_2;
+        let fade_in = angle.sin();
+        let fade_out = angle.cos();
+        samples[i] = samples[i] * fade_in + samples[body_len + i] * fade_out;
+    }
+    samples.truncate(body_len);
 }
 
 fn normalize_peak(samples: &mut [f32], target_peak: f32) {
@@ -124,7 +132,7 @@ pub fn generate_music_loop(track: MusicTrackId, sample_rate: u32) -> PcmBuffer {
         }
         samples.push(s);
     }
-    apply_seamless_fade(&mut samples, (sample_rate / 40) as usize);
+    apply_loop_crossfade(&mut samples, (sample_rate / 16) as usize);
     PcmBuffer {
         sample_rate,
         samples,
@@ -132,7 +140,8 @@ pub fn generate_music_loop(track: MusicTrackId, sample_rate: u32) -> PcmBuffer {
 }
 
 pub fn generate_ambience_loop(id: AmbienceId, sample_rate: u32) -> PcmBuffer {
-    let count = (sample_rate as f32 * 2.0) as usize;
+    let fade_len = (sample_rate / 8) as usize;
+    let count = (sample_rate as f32 * 2.0) as usize + fade_len;
     let mut samples = Vec::with_capacity(count);
     let mut rng = Rng::new(0x00A1_B1E0_0000 + id as u64);
     let mut lp = 0.0_f32;
@@ -158,7 +167,7 @@ pub fn generate_ambience_loop(id: AmbienceId, sample_rate: u32) -> PcmBuffer {
         };
         samples.push(s);
     }
-    apply_seamless_fade(&mut samples, (sample_rate / 25) as usize);
+    apply_loop_crossfade(&mut samples, fade_len);
     PcmBuffer {
         sample_rate,
         samples,

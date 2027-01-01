@@ -5,9 +5,12 @@ use embercrest_core::types::WeaponId;
 use serde::{Deserialize, Serialize};
 
 use crate::cuesheet::{WeaponCueSheet, WeaponTakeKind};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::manifest::{
     AmbienceId, MusicTrackId, SfxId, VoiceCueId, WEAPON_ATLAS_CSV_PATH, WEAPON_ATLAS_OGG_PATH,
 };
+#[cfg(target_arch = "wasm32")]
+use crate::manifest::{AmbienceId, MusicTrackId, SfxId, VoiceCueId};
 use crate::profile::VoiceRegister;
 use crate::synth::{
     generate_ambience_loop, generate_music_loop, generate_sfx, generate_voice_blip, PcmBuffer,
@@ -206,23 +209,58 @@ impl AudioManager {
         }
 
         let csv_path = format!("{root}/{WEAPON_ATLAS_CSV_PATH}");
-        if let (Ok(csv_text), Some(atlas)) = (
+        if let (Ok(csv_text), Some(atlas_bytes)) = (
             std::fs::read_to_string(csv_path),
-            try_ogg(WEAPON_ATLAS_OGG_PATH),
+            std::fs::read(format!("{root}/{WEAPON_ATLAS_OGG_PATH}")).ok(),
         ) {
-            if let Ok(sheet) = WeaponCueSheet::parse_csv(&csv_text) {
-                for entry in sheet.entries() {
-                    let slice = atlas.slice_seconds(entry.start_sec, entry.end_sec);
-                    if !slice.is_empty() {
-                        self.weapon_takes.insert(
-                            (entry.weapon_id, entry.take_kind),
-                            (slice, AssetSourceKind::WeaponAtlasSlice),
-                        );
-                    }
-                }
-                self.cuesheet = Some(sheet);
+            let _ = self.load_weapon_atlas_bytes(&atlas_bytes, &csv_text);
+        }
+    }
+
+    pub fn load_music_ogg_bytes(&mut self, id: MusicTrackId, bytes: &[u8]) -> Result<(), String> {
+        let buf = crate::synth::decode_ogg_mono(bytes)?;
+        self.music.insert(id, (buf, AssetSourceKind::OggFile));
+        Ok(())
+    }
+
+    pub fn load_ambience_ogg_bytes(&mut self, id: AmbienceId, bytes: &[u8]) -> Result<(), String> {
+        let buf = crate::synth::decode_ogg_mono(bytes)?;
+        self.ambience.insert(id, (buf, AssetSourceKind::OggFile));
+        Ok(())
+    }
+
+    pub fn load_sfx_ogg_bytes(&mut self, id: SfxId, bytes: &[u8]) -> Result<(), String> {
+        let buf = crate::synth::decode_ogg_mono(bytes)?;
+        self.sfx.insert(id, (buf, AssetSourceKind::OggFile));
+        Ok(())
+    }
+
+    pub fn load_voice_ogg_bytes(&mut self, id: VoiceCueId, bytes: &[u8]) -> Result<(), String> {
+        let buf = crate::synth::decode_ogg_mono(bytes)?;
+        self.voice.insert(id, (buf, AssetSourceKind::OggFile));
+        Ok(())
+    }
+
+    pub fn load_weapon_atlas_bytes(
+        &mut self,
+        ogg_bytes: &[u8],
+        csv_text: &str,
+    ) -> Result<usize, String> {
+        let atlas = crate::synth::decode_ogg_mono(ogg_bytes)?;
+        let sheet = WeaponCueSheet::parse_csv(csv_text)?;
+        let mut loaded = 0usize;
+        for entry in sheet.entries() {
+            let slice = atlas.slice_seconds(entry.start_sec, entry.end_sec);
+            if !slice.is_empty() {
+                self.weapon_takes.insert(
+                    (entry.weapon_id, entry.take_kind),
+                    (slice, AssetSourceKind::WeaponAtlasSlice),
+                );
+                loaded += 1;
             }
         }
+        self.cuesheet = Some(sheet);
+        Ok(loaded)
     }
 
     pub fn set_music_track(&mut self, track: MusicTrackId, backend: &mut dyn AudioBackend) {

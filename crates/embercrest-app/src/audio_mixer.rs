@@ -7,8 +7,9 @@ use embercrest_core::config::AUDIO_SAMPLE_RATE;
 #[derive(Clone, Debug)]
 struct ActiveVoice {
     bus: AudioBusKind,
+    sample_rate: u32,
     samples: Vec<f32>,
-    cursor: usize,
+    cursor_f: f64,
     looping: bool,
 }
 
@@ -20,7 +21,6 @@ pub struct SoftwareMixer {
     master_muted: bool,
     unlocked: bool,
     voices: Vec<ActiveVoice>,
-    resample_buf: Vec<f32>,
 }
 
 impl Default for SoftwareMixer {
@@ -33,11 +33,10 @@ impl SoftwareMixer {
     pub fn new(sample_rate: u32) -> Self {
         Self {
             sample_rate: sample_rate.max(8_000),
-            bus_volumes: [0.65, 0.72, 0.88, 0.90],
+            bus_volumes: [0.65, 0.38, 0.90, 0.90],
             master_muted: false,
             unlocked: false,
             voices: Vec::new(),
-            resample_buf: Vec::new(),
         }
     }
 
@@ -63,28 +62,56 @@ impl SoftwareMixer {
 
     /// Mixes active looping & one-shot voices into `out`, clamping smoothly to `[-0.98, 0.98]`.
     pub fn mix_mono(&mut self, out: &mut [f32]) {
+        self.mix_into_interleaved(out, 1, self.sample_rate);
+    }
+
+    /// Mixes with continuous per-voice fractional phase so consecutive callbacks never click.
+    pub fn mix_into_interleaved(&mut self, out: &mut [f32], channels: usize, device_rate: u32) {
         out.fill(0.0);
         if self.master_muted || self.voices.is_empty() {
             return;
         }
+        let ch = channels.max(1);
+        let out_frames = out.len() / ch;
+        if out_frames == 0 {
+            return;
+        }
+        let dev_sr = device_rate.max(8_000) as f64;
         let mut keep = Vec::with_capacity(self.voices.len());
+
         for mut v in self.voices.drain(..) {
-            if v.samples.is_empty() {
+            let n = v.samples.len();
+            if n == 0 {
                 continue;
             }
             let gain = self.bus_volumes[v.bus as usize];
+            let step = (v.sample_rate.max(8_000) as f64) / dev_sr;
+            let len_f = n as f64;
             let mut finished = false;
-            for dst in out.iter_mut() {
-                if v.cursor >= v.samples.len() {
+
+            for i in 0..out_frames {
+                if v.cursor_f >= len_f {
                     if v.looping {
-                        v.cursor = 0;
+                        v.cursor_f %= len_f;
                     } else {
                         finished = true;
                         break;
                     }
                 }
-                *dst += v.samples[v.cursor] * gain;
-                v.cursor += 1;
+                let idx = v.cursor_f as usize;
+                let next = if idx + 1 < n {
+                    idx + 1
+                } else if v.looping {
+                    0
+                } else {
+                    idx
+                };
+                let frac = (v.cursor_f - idx as f64) as f32;
+                let s = (v.samples[idx] + (v.samples[next] - v.samples[idx]) * frac) * gain;
+                for c in 0..ch {
+                    out[i * ch + c] += s;
+                }
+                v.cursor_f += step;
             }
             if !finished {
                 keep.push(v);
@@ -94,46 +121,6 @@ impl SoftwareMixer {
             *s = s.clamp(-0.98, 0.98);
         }
         self.voices = keep;
-    }
-
-    /// Mixes and linear-resamples mono audio into an interleaved output buffer at `device_rate`.
-    pub fn mix_into_interleaved(&mut self, out: &mut [f32], channels: usize, device_rate: u32) {
-        let ch = channels.max(1);
-        let out_frames = out.len() / ch;
-        if out_frames == 0 {
-            return;
-        }
-        let dev_sr = device_rate.max(8_000);
-        if dev_sr == self.sample_rate {
-            self.resample_buf.resize(out_frames, 0.0);
-            let mut tmp = std::mem::take(&mut self.resample_buf);
-            self.mix_mono(&mut tmp);
-            for (i, &s) in tmp.iter().enumerate() {
-                for c in 0..ch {
-                    out[i * ch + c] = s;
-                }
-            }
-            self.resample_buf = tmp;
-            return;
-        }
-
-        let ratio = self.sample_rate as f64 / dev_sr as f64;
-        let src_frames = ((out_frames as f64 * ratio).ceil() as usize).max(2);
-        self.resample_buf.resize(src_frames, 0.0);
-        let mut tmp = std::mem::take(&mut self.resample_buf);
-        self.mix_mono(&mut tmp);
-
-        for i in 0..out_frames {
-            let pos = i as f64 * ratio;
-            let idx = (pos.floor() as usize).min(src_frames - 1);
-            let next = (idx + 1).min(src_frames - 1);
-            let frac = (pos - idx as f64) as f32;
-            let s = tmp[idx] + (tmp[next] - tmp[idx]) * frac;
-            for c in 0..ch {
-                out[i * ch + c] = s;
-            }
-        }
-        self.resample_buf = tmp;
     }
 }
 
@@ -155,8 +142,9 @@ impl AudioBackend for SoftwareMixer {
         }
         self.voices.push(ActiveVoice {
             bus,
+            sample_rate: buffer.sample_rate.max(8_000),
             samples: buffer.samples.clone(),
-            cursor: 0,
+            cursor_f: 0.0,
             looping,
         });
     }
@@ -187,7 +175,7 @@ impl SharedMixer {
         self.0
             .lock()
             .map(|m| m.bus_volumes())
-            .unwrap_or([0.65, 0.72, 0.88, 0.90])
+            .unwrap_or([0.65, 0.38, 0.90, 0.90])
     }
 
     pub fn is_muted(&self) -> bool {

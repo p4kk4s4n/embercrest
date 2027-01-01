@@ -174,3 +174,23 @@ fn software_mixer_interleaved_resampling() {
     mixer.mix_into_interleaved(&mut stereo, 2, 44_100);
     assert!(stereo.iter().all(|&s| (s - 0.5).abs() < 1e-4));
 }
+
+#[test]
+fn software_mixer_seamless_across_callbacks() {
+    let mut mixer = SoftwareMixer::new(22_050);
+    let ramp: Vec<f32> = (0..100).map(|i| (i as f32 / 100.0) * 0.5).collect();
+    let buf = PcmBuffer {
+        sample_rate: 22_050,
+        samples: ramp,
+    };
+    mixer.set_bus_volume(AudioBusKind::Sfx, 1.0);
+    mixer.play_buffer(AudioBusKind::Sfx, &buf, true);
+
+    let mut a = [0.0f32; 32];
+    let mut b = [0.0f32; 32];
+    mixer.mix_into_interleaved(&mut a, 1, 48_000);
+    mixer.mix_into_interleaved(&mut b, 1, 48_000);
+    // Continuous fractional phase means first sample of callback B continues smoothly after A.
+    let diff = (b[0] - a[31]).abs();
+    assert!(diff < 0.02, "expected smooth callback handoff, got diff={diff}");
+}

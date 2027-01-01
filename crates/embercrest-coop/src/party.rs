@@ -175,7 +175,7 @@ impl PartySession {
         let mag = (mx * mx + mz * mz).sqrt().clamp(0.0, 1.0);
         slot.move_speed_norm = mag;
         if mag > 0.05 {
-            let dir_yaw = wrap_angle(aim_yaw + mx.atan2(mz));
+            let dir_yaw = wrap_angle(aim_yaw + (-mx).atan2(mz));
             slot.yaw = dir_yaw;
             let spd = def.move_speed * if slot.dodge_timer > 0.0 { 1.65 } else { 1.0 };
             slot.pos.x += dir_yaw.sin() * mag * spd * dt;
