@@ -56,7 +56,7 @@ impl HumanoidPartMeshes {
                 *pt = Vec3::new(u * width, -v * 0.68, -0.06 - v * 0.14 + u * u * 0.05);
             }
         }
-        let cape = build_cubic_bezier_patch(&cape_ctrl, 10, 10, WHITE, MAT_CLOTH);
+        let cape = build_cubic_bezier_patch(&cape_ctrl, (10, 10), 0.02, WHITE, MAT_CLOTH);
 
         let helm_profile = [
             Vec2::new(0.39, -0.08),
@@ -90,7 +90,7 @@ impl HumanoidPartMeshes {
         let bard_beret =
             build_superellipsoid(Vec3::new(0.44, 0.16, 0.40), (0.9, 0.9), (18, 10), WHITE, MAT_CLOTH);
 
-        let weapon_blade = build_sword_blade(1.05, 0.11, 0.032, WHITE, MAT_STEEL);
+        let weapon_blade = build_sword_blade(1.05, 0.11, 0.032, (WHITE, WHITE), MAT_STEEL);
         let weapon_staff = build_tapered_capsule(0.042, 0.048, 1.45, (12, 6), WHITE, MAT_WOOD);
         let weapon_bow = build_tapered_capsule(0.035, 0.035, 0.95, (10, 6), WHITE, MAT_WOOD);
         let weapon_mace = build_tapered_capsule(0.045, 0.095, 0.85, (12, 6), WHITE, MAT_GOLD);
@@ -170,7 +170,8 @@ impl MountPartMeshes {
                 *pt = Vec3::new(u * 0.92, (u * 1.4).sin() * 0.08, -v * 0.72);
             }
         }
-        let drake_wing_membrane = build_cubic_bezier_patch(&wing_ctrl, 8, 8, WHITE, MAT_CLOTH);
+        let drake_wing_membrane =
+            build_cubic_bezier_patch(&wing_ctrl, (8, 8), 0.015, WHITE, MAT_CLOTH);
         let drake_leg = build_tapered_capsule(0.10, 0.075, 0.34, (10, 5), WHITE, MAT_STEEL);
 
         Self {
