@@ -6,7 +6,9 @@ use embercrest_core::config::{
 use glam::{Mat4, Vec3};
 
 use crate::procedural_mesh::{GpuVertex, MeshData};
-use crate::shaders::{CHIBI_CEL_WGSL, OUTLINE_WGSL, POST_FXAA_BLOOM_WGSL, SHADOW_WGSL, SKY_WGSL};
+use crate::shaders::{
+    CHIBI_CEL_WGSL, OUTLINE_WGSL, POST_FXAA_BLOOM_WGSL, RIBBON_WGSL, SHADOW_WGSL, SKY_WGSL,
+};
 use crate::world_textures::{white_pixel_rgba, RgbaImageData};
 
 pub const MAX_POINT_LIGHTS: usize = 4;
@@ -71,6 +73,28 @@ pub struct PostUniforms {
     pub params: [f32; 4],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
+pub struct RibbonGpuVertex {
+    pub position: [f32; 3],
+    pub color: [f32; 4],
+}
+
+impl RibbonGpuVertex {
+    pub const ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
+        0 => Float32x3,
+        1 => Float32x4,
+    ];
+
+    pub const fn layout() -> wgpu::VertexBufferLayout<'static> {
+        wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<RibbonGpuVertex>() as wgpu::BufferAddress,
+            step_mode: wgpu::VertexStepMode::Vertex,
+            attributes: &Self::ATTRS,
+        }
+    }
+}
+
 pub struct GpuMesh {
     pub vertex_buffer: wgpu::Buffer,
     pub index_buffer: wgpu::Buffer,
@@ -120,6 +144,7 @@ pub struct ShaderPipeline {
     pub outline_pipeline: wgpu::RenderPipeline,
     pub sky_pipeline: wgpu::RenderPipeline,
     pub post_pipeline: wgpu::RenderPipeline,
+    pub ribbon_pipeline: wgpu::RenderPipeline,
 }
 
 pub const fn debug_view_name(mode: u32) -> &'static str {
@@ -469,6 +494,10 @@ impl ShaderPipeline {
             label: Some("post_fxaa_bloom"),
             source: wgpu::ShaderSource::Wgsl(POST_FXAA_BLOOM_WGSL.into()),
         });
+        let ribbon_sm = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("ribbon"),
+            source: wgpu::ShaderSource::Wgsl(RIBBON_WGSL.into()),
+        });
 
         let cel_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("cel_pl"),
@@ -488,6 +517,11 @@ impl ShaderPipeline {
         let post_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("post_pl"),
             bind_group_layouts: &[&post_bind_group_layout],
+            push_constant_ranges: &[],
+        });
+        let ribbon_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("ribbon_pl"),
+            bind_group_layouts: &[&frame_bind_group_layout],
             push_constant_ranges: &[],
         });
 
@@ -649,6 +683,42 @@ impl ShaderPipeline {
             cache: None,
         });
 
+        let ribbon_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("ribbon_pipe"),
+            layout: Some(&ribbon_layout),
+            vertex: wgpu::VertexState {
+                module: &ribbon_sm,
+                entry_point: Some("vs_main"),
+                buffers: &[RibbonGpuVertex::layout()],
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+            },
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                cull_mode: None,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: false,
+                depth_compare: wgpu::CompareFunction::LessEqual,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &ribbon_sm,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+            }),
+            multiview: None,
+            cache: None,
+        });
+
         let white_tex =
             Self::upload_rgba_texture(device, queue, "white_1x1", &white_pixel_rgba(), false);
 
@@ -682,6 +752,7 @@ impl ShaderPipeline {
             outline_pipeline,
             sky_pipeline,
             post_pipeline,
+            ribbon_pipeline,
         }
     }
 

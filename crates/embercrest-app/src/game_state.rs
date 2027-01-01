@@ -32,7 +32,7 @@ use embercrest_world::settlements::SettlementBuilder;
 use embercrest_world::world_gen::WorldGen;
 use glam::Vec3;
 
-use crate::audio_mixer::SoftwareMixer;
+use crate::audio_mixer::SharedMixer;
 use crate::touch::TouchController;
 
 #[repr(u8)]
@@ -94,7 +94,7 @@ pub struct GameState {
     pub camera: CameraRig,
     pub touch: TouchController,
     pub audio: AudioManager,
-    pub mixer: SoftwareMixer,
+    pub mixer: SharedMixer,
     pub updater: AutoUpdater,
     pub hero_rigs: [ChibiRigState; 4],
     pub portraits: Option<PortraitBank>,
@@ -142,7 +142,7 @@ impl GameState {
         let mut audio = AudioManager::new();
         audio.load_procedural_only();
 
-        let mut mixer = SoftwareMixer::default();
+        let mut mixer = SharedMixer::default();
         audio.set_music_track(MusicTrackId::Exploration, &mut mixer);
         audio.set_ambience(AmbienceId::ForestWind, &mut mixer);
 

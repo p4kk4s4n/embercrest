@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use embercrest_app::audio_output::AudioOutputHandle;
 use embercrest_app::game_state::{AppScreen, GameState};
 use embercrest_app::hud::{draw_hud, HudActions};
 use embercrest_app::storage::{default_save_slot, load_string, save_string};
@@ -14,17 +15,22 @@ use embercrest_core::config::{
     SUN_DIR_Z,
 };
 use embercrest_core::input::{ActionBits, PlayerInputFrame};
-use embercrest_core::math::{mat4_from_pos_yaw_scale, ColorRgba};
-use embercrest_core::rig_contract::HeroClassId;
-use embercrest_entities::player_class::get_hero_class_def;
+use embercrest_core::math::{dist_2d, mat4_from_pos_yaw_scale, ColorRgba};
+use embercrest_core::rig_contract::{BoneId, DrakeBoneId, HeroClassId, HorseBoneId, SocketId};
+use embercrest_core::types::{AshfangTier, NpcArchetype};
+use embercrest_entities::mounts::ActiveMount;
+use embercrest_entities::player_class::{
+    get_hero_class_def, HeadgearKind, OffhandKind, WeaponKind,
+};
 use embercrest_render::pipeline::{
-    GpuMesh, GpuTexture, ModelUniforms, OutlineUniforms, PointLight, PostUniforms, ShaderPipeline,
-    SkyUniforms,
+    GpuMesh, GpuTexture, ModelUniforms, OutlineUniforms, PointLight, PostUniforms,
+    RibbonGpuVertex, ShaderPipeline, SkyUniforms,
 };
 use embercrest_render::procedural_mesh::{
-    build_beveled_box, build_loop_icosphere, build_superellipsoid, build_tapered_capsule, MeshData,
-    MAT_CLOTH, MAT_FOLIAGE, MAT_SKIN, MAT_STONE, MAT_WOOD,
+    build_beveled_box, build_superellipsoid, MeshData, MAT_FOLIAGE, MAT_STONE, MAT_WOOD,
 };
+use embercrest_render::ribbon_trail::RibbonTrail;
+use embercrest_render::rig_meshes::{HumanoidPartMeshes, MountPartMeshes};
 use embercrest_render::world_textures::WorldTextureSet;
 use glam::{Mat4, Vec2, Vec3};
 use winit::application::ApplicationHandler;
@@ -34,7 +40,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
-const DRAW_POOL_CAP: usize = 64;
+const DRAW_POOL_CAP: usize = 512;
+const RIBBON_MAX_VERTS: usize = 256;
 
 struct FrameClock {
     #[cfg(not(target_arch = "wasm32"))]
@@ -94,6 +101,98 @@ struct DrawCmd<'a> {
     use_grass_tex: bool,
 }
 
+struct GpuHumanoidKit {
+    pelvis: GpuMesh,
+    torso: GpuMesh,
+    head: GpuMesh,
+    arm_seg: GpuMesh,
+    hand: GpuMesh,
+    leg_seg: GpuMesh,
+    boot: GpuMesh,
+    cape: GpuMesh,
+    helm_visor: GpuMesh,
+    hood: GpuMesh,
+    wizard_hat: GpuMesh,
+    halo_circlet: GpuMesh,
+    bard_beret: GpuMesh,
+    weapon_blade: GpuMesh,
+    weapon_staff: GpuMesh,
+    weapon_bow: GpuMesh,
+    weapon_mace: GpuMesh,
+    shield_crest: GpuMesh,
+    orb_radiant: GpuMesh,
+    malakor_horn: GpuMesh,
+    tower_shield: GpuMesh,
+}
+
+impl GpuHumanoidKit {
+    fn upload(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        let m = HumanoidPartMeshes::build();
+        let up = |d: &MeshData| ShaderPipeline::upload_mesh(device, queue, d);
+        Self {
+            pelvis: up(&m.pelvis),
+            torso: up(&m.torso),
+            head: up(&m.head),
+            arm_seg: up(&m.arm_seg),
+            hand: up(&m.hand),
+            leg_seg: up(&m.leg_seg),
+            boot: up(&m.boot),
+            cape: up(&m.cape),
+            helm_visor: up(&m.helm_visor),
+            hood: up(&m.hood),
+            wizard_hat: up(&m.wizard_hat),
+            halo_circlet: up(&m.halo_circlet),
+            bard_beret: up(&m.bard_beret),
+            weapon_blade: up(&m.weapon_blade),
+            weapon_staff: up(&m.weapon_staff),
+            weapon_bow: up(&m.weapon_bow),
+            weapon_mace: up(&m.weapon_mace),
+            shield_crest: up(&m.shield_crest),
+            orb_radiant: up(&m.orb_radiant),
+            malakor_horn: up(&m.malakor_horn),
+            tower_shield: up(&m.tower_shield),
+        }
+    }
+}
+
+struct GpuMountKit {
+    horse_torso: GpuMesh,
+    horse_neck: GpuMesh,
+    horse_head: GpuMesh,
+    horse_leg: GpuMesh,
+    horse_tail: GpuMesh,
+    drake_torso: GpuMesh,
+    drake_neck: GpuMesh,
+    drake_head: GpuMesh,
+    drake_jaw: GpuMesh,
+    drake_tail: GpuMesh,
+    drake_wing_bone: GpuMesh,
+    drake_wing_membrane: GpuMesh,
+    drake_leg: GpuMesh,
+}
+
+impl GpuMountKit {
+    fn upload(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        let m = MountPartMeshes::build();
+        let up = |d: &MeshData| ShaderPipeline::upload_mesh(device, queue, d);
+        Self {
+            horse_torso: up(&m.horse_torso),
+            horse_neck: up(&m.horse_neck),
+            horse_head: up(&m.horse_head),
+            horse_leg: up(&m.horse_leg),
+            horse_tail: up(&m.horse_tail),
+            drake_torso: up(&m.drake_torso),
+            drake_neck: up(&m.drake_neck),
+            drake_head: up(&m.drake_head),
+            drake_jaw: up(&m.drake_jaw),
+            drake_tail: up(&m.drake_tail),
+            drake_wing_bone: up(&m.drake_wing_bone),
+            drake_wing_membrane: up(&m.drake_wing_membrane),
+            drake_leg: up(&m.drake_leg),
+        }
+    }
+}
+
 struct GpuState {
     window: Arc<Window>,
     surface: wgpu::Surface<'static>,
@@ -106,10 +205,11 @@ struct GpuState {
     egui_renderer: egui_wgpu::Renderer,
     _grass_tex: GpuTexture,
     terrain_mesh: GpuMesh,
-    hero_body_mesh: GpuMesh,
-    hero_head_mesh: GpuMesh,
+    humanoids: GpuHumanoidKit,
+    mounts: GpuMountKit,
     pillar_mesh: GpuMesh,
     fire_orb_mesh: GpuMesh,
+    ribbon_vb: wgpu::Buffer,
     draw_pool: Vec<DrawSlot>,
 }
 
@@ -171,6 +271,202 @@ fn build_terrain_patch(state: &GameState) -> MeshData {
         }
     }
     mesh
+}
+
+fn color_to_arr(c: ColorRgba) -> [f32; 4] {
+    [
+        c.r as f32 / 255.0,
+        c.g as f32 / 255.0,
+        c.b as f32 / 255.0,
+        c.a as f32 / 255.0,
+    ]
+}
+
+fn push_hero_rig<'a>(
+    cmds: &mut Vec<DrawCmd<'a>>,
+    kit: &'a GpuHumanoidKit,
+    mats: &[Mat4],
+    class_id: HeroClassId,
+    outlines: bool,
+) {
+    let def = get_hero_class_def(class_id);
+    let st = &def.style;
+    let skin = color_to_arr(st.skin_color);
+    let torso = color_to_arr(st.torso_color);
+    let tunic = color_to_arr(st.tunic_color);
+    let cape = color_to_arr(st.cape_color);
+    let boot = color_to_arr(st.boot_color);
+    let weap = color_to_arr(st.weapon_color);
+    let trim = color_to_arr(st.trim_color);
+
+    let mut add = |mesh: &'a GpuMesh, bone: BoneId, tint: [f32; 4], em: f32| {
+        cmds.push(DrawCmd {
+            mesh,
+            model: mats[bone as usize],
+            tint,
+            emissive: em,
+            outline: outlines,
+            use_grass_tex: false,
+        });
+    };
+
+    add(&kit.pelvis, BoneId::Pelvis, tunic, 0.0);
+    add(&kit.torso, BoneId::Torso, torso, 0.0);
+    add(&kit.head, BoneId::Head, skin, 0.0);
+    add(&kit.cape, BoneId::CapeRoot, cape, 0.0);
+
+    for b in [BoneId::UpperArmL, BoneId::ElbowL, BoneId::UpperArmR, BoneId::ElbowR] {
+        add(&kit.arm_seg, b, torso, 0.0);
+    }
+    add(&kit.hand, BoneId::HandL, skin, 0.0);
+    add(&kit.hand, BoneId::HandR, skin, 0.0);
+    for b in [BoneId::HipL, BoneId::KneeL, BoneId::HipR, BoneId::KneeR] {
+        add(&kit.leg_seg, b, tunic, 0.0);
+    }
+    add(&kit.boot, BoneId::FootL, boot, 0.0);
+    add(&kit.boot, BoneId::FootR, boot, 0.0);
+
+    match st.headgear {
+        HeadgearKind::SilverVisoredHelm => add(&kit.helm_visor, BoneId::Head, torso, 0.0),
+        HeadgearKind::EmeraldHood => add(&kit.hood, BoneId::Head, cape, 0.0),
+        HeadgearKind::StarryWizardHat => add(&kit.wizard_hat, BoneId::Head, torso, 0.0),
+        HeadgearKind::GoldenHaloCirclet => add(&kit.halo_circlet, BoneId::Head, trim, 0.4),
+        HeadgearKind::TealFeatheredBeret => add(&kit.bard_beret, BoneId::Head, torso, 0.0),
+        HeadgearKind::None => {}
+    }
+
+    let w_mesh = match st.weapon {
+        WeaponKind::CrystalStaff => &kit.weapon_staff,
+        WeaponKind::WingedMace => &kit.weapon_mace,
+        _ => &kit.weapon_blade,
+    };
+    add(w_mesh, SocketId::RightHandWeapon.host_bone(), weap, 0.05);
+
+    match st.offhand {
+        OffhandKind::CrestShield => {
+            add(&kit.shield_crest, SocketId::LeftHandOffhand.host_bone(), cape, 0.0);
+        }
+        OffhandKind::RecurveBow => {
+            add(&kit.weapon_bow, SocketId::LeftHandOffhand.host_bone(), boot, 0.0);
+        }
+        OffhandKind::RadiantOrb => {
+            add(&kit.orb_radiant, SocketId::LeftHandOffhand.host_bone(), trim, 0.8);
+        }
+        OffhandKind::CurvedBladeOff | OffhandKind::SideRapier => {
+            add(&kit.weapon_blade, SocketId::LeftHandOffhand.host_bone(), weap, 0.05);
+        }
+        OffhandKind::None => {}
+    }
+}
+
+fn push_horse_rig<'a>(
+    cmds: &mut Vec<DrawCmd<'a>>,
+    kit: &'a GpuMountKit,
+    mats: &[Mat4],
+    outlines: bool,
+) {
+    let coat = [0.54, 0.34, 0.20, 1.0];
+    let mane = [0.22, 0.14, 0.10, 1.0];
+    let mut add = |mesh: &'a GpuMesh, bone: HorseBoneId, tint: [f32; 4]| {
+        cmds.push(DrawCmd {
+            mesh,
+            model: mats[bone as usize],
+            tint,
+            emissive: 0.0,
+            outline: outlines,
+            use_grass_tex: false,
+        });
+    };
+    add(&kit.horse_torso, HorseBoneId::Pelvis, coat);
+    add(&kit.horse_torso, HorseBoneId::MidTorso, coat);
+    add(&kit.horse_torso, HorseBoneId::Chest, coat);
+    add(&kit.horse_neck, HorseBoneId::Neck1, coat);
+    add(&kit.horse_neck, HorseBoneId::Neck2, coat);
+    add(&kit.horse_head, HorseBoneId::Head, coat);
+    add(&kit.horse_tail, HorseBoneId::Tail1, mane);
+    for b in [
+        HorseBoneId::FrontShoulderL,
+        HorseBoneId::FrontElbowL,
+        HorseBoneId::FrontShoulderR,
+        HorseBoneId::FrontElbowR,
+        HorseBoneId::RearHipL,
+        HorseBoneId::RearKneeL,
+        HorseBoneId::RearHipR,
+        HorseBoneId::RearKneeR,
+    ] {
+        add(&kit.horse_leg, b, coat);
+    }
+}
+
+fn push_drake_rig<'a>(
+    cmds: &mut Vec<DrawCmd<'a>>,
+    kit: &'a GpuMountKit,
+    mats: &[Mat4],
+    outlines: bool,
+) {
+    let teal = [0.20, 0.62, 0.58, 1.0];
+    let wing = [0.92, 0.56, 0.24, 1.0];
+    let mut add = |mesh: &'a GpuMesh, bone: DrakeBoneId, tint: [f32; 4], em: f32| {
+        cmds.push(DrawCmd {
+            mesh,
+            model: mats[bone as usize],
+            tint,
+            emissive: em,
+            outline: outlines,
+            use_grass_tex: false,
+        });
+    };
+    for b in [DrakeBoneId::Pelvis, DrakeBoneId::MidTorso, DrakeBoneId::Chest] {
+        add(&kit.drake_torso, b, teal, 0.0);
+    }
+    for b in [DrakeBoneId::Neck1, DrakeBoneId::Neck2, DrakeBoneId::Neck3] {
+        add(&kit.drake_neck, b, teal, 0.0);
+    }
+    add(&kit.drake_head, DrakeBoneId::Head, teal, 0.0);
+    add(&kit.drake_jaw, DrakeBoneId::Jaw, teal, 0.0);
+    for b in [
+        DrakeBoneId::Tail1,
+        DrakeBoneId::Tail2,
+        DrakeBoneId::Tail3,
+        DrakeBoneId::Tail4,
+        DrakeBoneId::Tail5,
+    ] {
+        add(&kit.drake_tail, b, teal, 0.0);
+    }
+    for b in [
+        DrakeBoneId::WingL1,
+        DrakeBoneId::WingL2,
+        DrakeBoneId::WingR1,
+        DrakeBoneId::WingR2,
+    ] {
+        add(&kit.drake_wing_bone, b, teal, 0.0);
+        add(&kit.drake_wing_membrane, b, wing, 0.12);
+    }
+    for b in [
+        DrakeBoneId::FrontShoulderL,
+        DrakeBoneId::FrontShoulderR,
+        DrakeBoneId::RearHipL,
+        DrakeBoneId::RearHipR,
+    ] {
+        add(&kit.drake_leg, b, teal, 0.0);
+    }
+}
+
+fn collect_ribbon_verts(trail: &RibbonTrail, out: &mut Vec<RibbonGpuVertex>) {
+    let strip = trail.generate_hermite_strip(3);
+    for sv in strip {
+        if out.len() + 2 > RIBBON_MAX_VERTS {
+            break;
+        }
+        out.push(RibbonGpuVertex {
+            position: sv.tip.to_array(),
+            color: color_to_arr(sv.core_color),
+        });
+        out.push(RibbonGpuVertex {
+            position: sv.base.to_array(),
+            color: color_to_arr(sv.edge_color),
+        });
+    }
 }
 
 async fn init_gpu_async(
@@ -246,9 +542,8 @@ async fn init_gpu_async(
         ShaderPipeline::upload_rgba_texture(&device, &queue, "grass_tex", &tex_set.grass, true);
 
     let terrain_mesh = ShaderPipeline::upload_mesh(&device, &queue, &terrain_data);
-    let white = ColorRgba::new(255, 255, 255, 255);
-    let body_data = build_tapered_capsule(0.32, 0.28, 0.68, (18, 8), white, MAT_CLOTH);
-    let head_data = build_loop_icosphere(0.36, 2, white, MAT_SKIN);
+    let humanoids = GpuHumanoidKit::upload(&device, &queue);
+    let mounts = GpuMountKit::upload(&device, &queue);
     let pillar_data = build_beveled_box(
         Vec3::new(0.85, 2.2, 0.85),
         0.08,
@@ -262,10 +557,14 @@ async fn init_gpu_async(
         ColorRgba::new(255, 162, 54, 255),
         MAT_WOOD,
     );
-    let hero_body_mesh = ShaderPipeline::upload_mesh(&device, &queue, &body_data);
-    let hero_head_mesh = ShaderPipeline::upload_mesh(&device, &queue, &head_data);
     let pillar_mesh = ShaderPipeline::upload_mesh(&device, &queue, &pillar_data);
     let fire_orb_mesh = ShaderPipeline::upload_mesh(&device, &queue, &fire_data);
+    let ribbon_vb = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("ribbon_vb"),
+        size: (RIBBON_MAX_VERTS * std::mem::size_of::<RibbonGpuVertex>()) as u64,
+        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
 
     let mut draw_pool = Vec::with_capacity(DRAW_POOL_CAP);
     for _ in 0..DRAW_POOL_CAP {
@@ -333,25 +632,18 @@ async fn init_gpu_async(
         egui_renderer,
         _grass_tex: grass_tex,
         terrain_mesh,
-        hero_body_mesh,
-        hero_head_mesh,
+        humanoids,
+        mounts,
         pillar_mesh,
         fire_orb_mesh,
+        ribbon_vb,
         draw_pool,
     }
 }
 
-fn color_to_arr(c: ColorRgba) -> [f32; 4] {
-    [
-        c.r as f32 / 255.0,
-        c.g as f32 / 255.0,
-        c.b as f32 / 255.0,
-        c.a as f32 / 255.0,
-    ]
-}
-
 struct App {
     state: GameState,
+    audio_out: AudioOutputHandle,
     gpu: Rc<RefCell<Option<GpuState>>>,
     init_started: bool,
     keys: HashSet<KeyCode>,
@@ -373,8 +665,10 @@ impl App {
         let mut state = GameState::new_headless();
         #[cfg(not(target_arch = "wasm32"))]
         state.load_real_audio_assets(".");
+        let audio_out = AudioOutputHandle::start(state.mixer.clone());
         Self {
             state,
+            audio_out,
             gpu: Rc::new(RefCell::new(None)),
             init_started: false,
             keys: HashSet::new(),
@@ -465,6 +759,7 @@ impl App {
 
     fn apply_hud_actions(&mut self, actions: HudActions) {
         if let Some(cls) = actions.begin_class {
+            self.audio_out.unlock();
             self.state.select_class_and_begin(cls);
         }
         if actions.toggle_ai {
@@ -593,6 +888,7 @@ impl App {
             gpu.queue
                 .write_buffer(&gpu.pipeline.post_buffer, 0, bytemuck::bytes_of(&post_u));
 
+            let outlines = self.state.hud.outlines_enabled;
             let mut cmds: Vec<DrawCmd<'_>> = Vec::with_capacity(DRAW_POOL_CAP);
             cmds.push(DrawCmd {
                 mesh: &gpu.terrain_mesh,
@@ -611,67 +907,137 @@ impl App {
                 use_grass_tex: false,
             });
 
-            for slot in self.state.party.slots() {
+            // Articulated 19-bone party heroes (all 6 classes).
+            for (i, slot) in self.state.party.slots().iter().enumerate() {
                 if slot.mode == PartySlotMode::Open {
                     continue;
                 }
-                let def = get_hero_class_def(slot.class_id);
-                cmds.push(DrawCmd {
-                    mesh: &gpu.hero_body_mesh,
-                    model: mat4_from_pos_yaw_scale(
-                        slot.pos + Vec3::Y * 0.34,
-                        slot.yaw,
-                        Vec3::ONE,
-                    ),
-                    tint: color_to_arr(def.style.torso_color),
-                    emissive: 0.0,
-                    outline: self.state.hud.outlines_enabled,
-                    use_grass_tex: false,
-                });
-                cmds.push(DrawCmd {
-                    mesh: &gpu.hero_head_mesh,
-                    model: mat4_from_pos_yaw_scale(
-                        slot.pos + Vec3::Y * 1.18,
-                        slot.yaw,
-                        Vec3::ONE,
-                    ),
-                    tint: color_to_arr(def.style.skin_color),
-                    emissive: 0.0,
-                    outline: self.state.hud.outlines_enabled,
-                    use_grass_tex: false,
-                });
+                let cls = if i == 0 && self.state.screen == AppScreen::CampfireSelect {
+                    self.state.selected_class
+                } else {
+                    slot.class_id
+                };
+                push_hero_rig(
+                    &mut cmds,
+                    &gpu.humanoids,
+                    self.state.hero_rigs[i].world_matrices(),
+                    cls,
+                    outlines,
+                );
             }
 
+            // Articulated 23-bone Warhorse or 37-bone Sky-Drake mount.
+            match self.state.mounts.active_mount() {
+                ActiveMount::Horse => push_horse_rig(
+                    &mut cmds,
+                    &gpu.mounts,
+                    self.state.mounts.horse_rig.world_matrices(),
+                    outlines,
+                ),
+                ActiveMount::SkyDrake => push_drake_rig(
+                    &mut cmds,
+                    &gpu.mounts,
+                    self.state.mounts.drake_rig.world_matrices(),
+                    outlines,
+                ),
+                ActiveMount::None => {}
+            }
+
+            // Nearby Ashfang enemies (all 6 tier silhouettes).
             for r in self.state.combat.raiders().iter().take(12) {
-                if r.state == EnemyState::Dead {
+                if r.state == EnemyState::Dead
+                    || dist_2d(leader_pos.x, leader_pos.z, r.pos.x, r.pos.z) > 70.0
+                {
                     continue;
                 }
+                let sc = if r.tier == AshfangTier::WarlordMalakor {
+                    1.55
+                } else {
+                    1.08
+                };
+                let body_tint = match r.tier {
+                    AshfangTier::WarlordMalakor => [0.22, 0.16, 0.20, 1.0],
+                    AshfangTier::HexPyreCultist => [0.46, 0.14, 0.26, 1.0],
+                    AshfangTier::IronhideShieldBrute => [0.38, 0.40, 0.44, 1.0],
+                    _ => [0.36, 0.26, 0.22, 1.0],
+                };
                 cmds.push(DrawCmd {
-                    mesh: &gpu.hero_body_mesh,
-                    model: mat4_from_pos_yaw_scale(
-                        r.pos + Vec3::Y * 0.38,
-                        r.yaw,
-                        Vec3::splat(1.1),
-                    ),
-                    tint: [0.36, 0.22, 0.24, 1.0],
+                    mesh: &gpu.humanoids.torso,
+                    model: mat4_from_pos_yaw_scale(r.pos + Vec3::Y * (0.55 * sc), r.yaw, Vec3::splat(sc)),
+                    tint: body_tint,
                     emissive: 0.0,
-                    outline: self.state.hud.outlines_enabled,
+                    outline: outlines,
                     use_grass_tex: false,
                 });
                 cmds.push(DrawCmd {
-                    mesh: &gpu.hero_head_mesh,
-                    model: mat4_from_pos_yaw_scale(
-                        r.pos + Vec3::Y * 1.24,
-                        r.yaw,
-                        Vec3::splat(1.05),
-                    ),
-                    tint: [0.78, 0.56, 0.44, 1.0],
+                    mesh: &gpu.humanoids.head,
+                    model: mat4_from_pos_yaw_scale(r.pos + Vec3::Y * (1.16 * sc), r.yaw, Vec3::splat(sc)),
+                    tint: [0.84, 0.66, 0.54, 1.0],
                     emissive: 0.0,
-                    outline: self.state.hud.outlines_enabled,
+                    outline: outlines,
+                    use_grass_tex: false,
+                });
+                if r.tier == AshfangTier::IronhideShieldBrute {
+                    cmds.push(DrawCmd {
+                        mesh: &gpu.humanoids.tower_shield,
+                        model: mat4_from_pos_yaw_scale(
+                            r.pos + Vec3::new(-0.45, 0.65, 0.35),
+                            r.yaw,
+                            Vec3::ONE,
+                        ),
+                        tint: [0.32, 0.34, 0.38, 1.0],
+                        emissive: 0.0,
+                        outline: outlines,
+                        use_grass_tex: false,
+                    });
+                } else if r.tier == AshfangTier::WarlordMalakor {
+                    cmds.push(DrawCmd {
+                        mesh: &gpu.humanoids.malakor_horn,
+                        model: mat4_from_pos_yaw_scale(
+                            r.pos + Vec3::Y * (1.52 * sc),
+                            r.yaw,
+                            Vec3::splat(1.2),
+                        ),
+                        tint: [0.95, 0.36, 0.14, 1.0],
+                        emissive: 0.6,
+                        outline: outlines,
+                        use_grass_tex: false,
+                    });
+                }
+            }
+
+            // Nearby village quest-giving NPCs (all 6 archetypes).
+            for npc in self.state.npcs.npcs().iter().take(16) {
+                if dist_2d(leader_pos.x, leader_pos.z, npc.pos.x, npc.pos.z) > 65.0 {
+                    continue;
+                }
+                let robe = match npc.archetype {
+                    NpcArchetype::VillageElder => [0.38, 0.52, 0.36, 1.0],
+                    NpcArchetype::StoutBlacksmith => [0.48, 0.32, 0.22, 1.0],
+                    NpcArchetype::WayfinderScout => [0.34, 0.56, 0.34, 1.0],
+                    NpcArchetype::MeadowHerbalist => [0.44, 0.66, 0.42, 1.0],
+                    NpcArchetype::TownGuildmaster => [0.64, 0.22, 0.26, 1.0],
+                    NpcArchetype::SkyCragDragonKeeper => [0.32, 0.44, 0.54, 1.0],
+                };
+                cmds.push(DrawCmd {
+                    mesh: &gpu.humanoids.torso,
+                    model: mat4_from_pos_yaw_scale(npc.pos + Vec3::Y * 0.56, npc.yaw, Vec3::ONE),
+                    tint: robe,
+                    emissive: 0.0,
+                    outline: outlines,
+                    use_grass_tex: false,
+                });
+                cmds.push(DrawCmd {
+                    mesh: &gpu.humanoids.head,
+                    model: mat4_from_pos_yaw_scale(npc.pos + Vec3::Y * 1.16, npc.yaw, Vec3::ONE),
+                    tint: [0.96, 0.84, 0.72, 1.0],
+                    emissive: 0.0,
+                    outline: outlines,
                     use_grass_tex: false,
                 });
             }
 
+            // Oakhaven ruin pillars.
             for offset in [Vec3::new(-4.5, 0.0, -5.0), Vec3::new(4.8, 0.0, -5.6)] {
                 let px = leader_pos.x + offset.x;
                 let pz = leader_pos.z + offset.z;
@@ -681,7 +1047,7 @@ impl App {
                     model: mat4_from_pos_yaw_scale(Vec3::new(px, py + 1.1, pz), 0.3, Vec3::ONE),
                     tint: [0.95, 0.90, 0.82, 1.0],
                     emissive: 0.0,
-                    outline: self.state.hud.outlines_enabled,
+                    outline: outlines,
                     use_grass_tex: false,
                 });
             }
@@ -708,6 +1074,14 @@ impl App {
                     .write_buffer(&slot.model_buf, 0, bytemuck::bytes_of(&mu));
                 gpu.queue
                     .write_buffer(&slot.outline_buf, 0, bytemuck::bytes_of(&ou));
+            }
+
+            let mut ribbon_verts: Vec<RibbonGpuVertex> = Vec::new();
+            collect_ribbon_verts(&self.state.mounts.wing_trail_l, &mut ribbon_verts);
+            collect_ribbon_verts(&self.state.mounts.wing_trail_r, &mut ribbon_verts);
+            if !ribbon_verts.is_empty() {
+                gpu.queue
+                    .write_buffer(&gpu.ribbon_vb, 0, bytemuck::cast_slice(&ribbon_verts));
             }
 
             let surface_tex = match gpu.surface.get_current_texture() {
@@ -815,6 +1189,13 @@ impl App {
                     cp.set_vertex_buffer(0, cmd.mesh.vertex_buffer.slice(..));
                     cp.set_index_buffer(cmd.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
                     cp.draw_indexed(0..cmd.mesh.index_count, 0, 0..1);
+                }
+
+                if ribbon_verts.len() >= 4 {
+                    cp.set_pipeline(&gpu.pipeline.ribbon_pipeline);
+                    cp.set_bind_group(0, &gpu.pipeline.frame_bind_group, &[]);
+                    cp.set_vertex_buffer(0, gpu.ribbon_vb.slice(..));
+                    cp.draw(0..ribbon_verts.len() as u32, 0..1);
                 }
             }
 
@@ -974,6 +1355,7 @@ impl ApplicationHandler for App {
             WindowEvent::KeyboardInput { event: key_ev, .. } if !consumed => {
                 if let PhysicalKey::Code(code) = key_ev.physical_key {
                     if key_ev.state == ElementState::Pressed {
+                        self.audio_out.unlock();
                         self.keys.insert(code);
                         match code {
                             KeyCode::Escape => {
@@ -1055,6 +1437,7 @@ impl ApplicationHandler for App {
                 ..
             } if !consumed => match button {
                 MouseButton::Left if btn_state == ElementState::Pressed => {
+                    self.audio_out.unlock();
                     self.state.mixer.unlock_on_gesture();
                     if self.keys.contains(&KeyCode::ShiftLeft) {
                         self.pending_heavy = true;

@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use embercrest_audio::engine::{AudioBackend, AudioBusKind};
 use embercrest_audio::synth::PcmBuffer;
 use embercrest_core::config::AUDIO_SAMPLE_RATE;
@@ -18,6 +20,7 @@ pub struct SoftwareMixer {
     master_muted: bool,
     unlocked: bool,
     voices: Vec<ActiveVoice>,
+    resample_buf: Vec<f32>,
 }
 
 impl Default for SoftwareMixer {
@@ -34,6 +37,7 @@ impl SoftwareMixer {
             master_muted: false,
             unlocked: false,
             voices: Vec::new(),
+            resample_buf: Vec::new(),
         }
     }
 
@@ -91,6 +95,46 @@ impl SoftwareMixer {
         }
         self.voices = keep;
     }
+
+    /// Mixes and linear-resamples mono audio into an interleaved output buffer at `device_rate`.
+    pub fn mix_into_interleaved(&mut self, out: &mut [f32], channels: usize, device_rate: u32) {
+        let ch = channels.max(1);
+        let out_frames = out.len() / ch;
+        if out_frames == 0 {
+            return;
+        }
+        let dev_sr = device_rate.max(8_000);
+        if dev_sr == self.sample_rate {
+            self.resample_buf.resize(out_frames, 0.0);
+            let mut tmp = std::mem::take(&mut self.resample_buf);
+            self.mix_mono(&mut tmp);
+            for (i, &s) in tmp.iter().enumerate() {
+                for c in 0..ch {
+                    out[i * ch + c] = s;
+                }
+            }
+            self.resample_buf = tmp;
+            return;
+        }
+
+        let ratio = self.sample_rate as f64 / dev_sr as f64;
+        let src_frames = ((out_frames as f64 * ratio).ceil() as usize).max(2);
+        self.resample_buf.resize(src_frames, 0.0);
+        let mut tmp = std::mem::take(&mut self.resample_buf);
+        self.mix_mono(&mut tmp);
+
+        for i in 0..out_frames {
+            let pos = i as f64 * ratio;
+            let idx = (pos.floor() as usize).min(src_frames - 1);
+            let next = (idx + 1).min(src_frames - 1);
+            let frac = (pos - idx as f64) as f32;
+            let s = tmp[idx] + (tmp[next] - tmp[idx]) * frac;
+            for c in 0..ch {
+                out[i * ch + c] = s;
+            }
+        }
+        self.resample_buf = tmp;
+    }
 }
 
 impl AudioBackend for SoftwareMixer {
@@ -127,5 +171,68 @@ impl AudioBackend for SoftwareMixer {
 
     fn unlock_on_gesture(&mut self) {
         self.unlocked = true;
+    }
+}
+
+/// Thread-safe shared handle to `SoftwareMixer` for live `cpal` / WebAudio output streams.
+#[derive(Clone, Debug, Default)]
+pub struct SharedMixer(pub Arc<Mutex<SoftwareMixer>>);
+
+impl SharedMixer {
+    pub fn new(sample_rate: u32) -> Self {
+        Self(Arc::new(Mutex::new(SoftwareMixer::new(sample_rate))))
+    }
+
+    pub fn bus_volumes(&self) -> [f32; 4] {
+        self.0
+            .lock()
+            .map(|m| m.bus_volumes())
+            .unwrap_or([0.65, 0.72, 0.88, 0.90])
+    }
+
+    pub fn is_muted(&self) -> bool {
+        self.0.lock().map(|m| m.is_muted()).unwrap_or(false)
+    }
+
+    pub fn is_unlocked(&self) -> bool {
+        self.0.lock().map(|m| m.is_unlocked()).unwrap_or(false)
+    }
+
+    pub fn active_voice_count(&self) -> usize {
+        self.0.lock().map(|m| m.active_voice_count()).unwrap_or(0)
+    }
+
+    pub fn mix_into_interleaved(&self, out: &mut [f32], channels: usize, device_rate: u32) {
+        if let Ok(mut m) = self.0.lock() {
+            m.mix_into_interleaved(out, channels, device_rate);
+        } else {
+            out.fill(0.0);
+        }
+    }
+}
+
+impl AudioBackend for SharedMixer {
+    fn play_buffer(&mut self, bus: AudioBusKind, buffer: &PcmBuffer, looping: bool) {
+        if let Ok(mut m) = self.0.lock() {
+            m.play_buffer(bus, buffer, looping);
+        }
+    }
+
+    fn set_bus_volume(&mut self, bus: AudioBusKind, volume: f32) {
+        if let Ok(mut m) = self.0.lock() {
+            m.set_bus_volume(bus, volume);
+        }
+    }
+
+    fn set_master_mute(&mut self, muted: bool) {
+        if let Ok(mut m) = self.0.lock() {
+            m.set_master_mute(muted);
+        }
+    }
+
+    fn unlock_on_gesture(&mut self) {
+        if let Ok(mut m) = self.0.lock() {
+            m.unlock_on_gesture();
+        }
     }
 }

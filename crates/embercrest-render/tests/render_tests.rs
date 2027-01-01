@@ -169,3 +169,16 @@ fn all_wgsl_shaders_pass_naga_validation() {
             .unwrap_or_else(|err| panic!("WGSL validation failed for {name}: {err:?}"));
     }
 }
+
+#[test]
+fn rig_mesh_kits_have_valid_geometry() {
+    let h = embercrest_render::rig_meshes::HumanoidPartMeshes::build();
+    assert!(h.head.is_valid() && h.head.triangle_count() > 100);
+    assert!(h.torso.is_valid() && h.cape.is_valid());
+    assert!(h.helm_visor.is_valid() && h.wizard_hat.is_valid());
+    assert!(h.weapon_blade.is_valid() && h.shield_crest.is_valid());
+
+    let m = embercrest_render::rig_meshes::MountPartMeshes::build();
+    assert!(m.horse_torso.is_valid() && m.horse_head.is_valid());
+    assert!(m.drake_torso.is_valid() && m.drake_wing_membrane.is_valid());
+}

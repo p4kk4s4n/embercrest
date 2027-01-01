@@ -158,3 +158,19 @@ fn web_balanced_tier_is_valid_for_wasm() {
     assert!(cfg.fxaa_enabled);
     assert!(cfg.draw_distance >= 200.0);
 }
+
+#[test]
+fn software_mixer_interleaved_resampling() {
+    let mut mixer = SoftwareMixer::new(22_050);
+    let tone = PcmBuffer {
+        sample_rate: 22_050,
+        samples: vec![0.5; 64],
+    };
+    mixer.set_bus_volume(AudioBusKind::Sfx, 1.0);
+    mixer.play_buffer(AudioBusKind::Sfx, &tone, true);
+
+    // Stereo 44.1 kHz output (2x device rate).
+    let mut stereo = [0.0f32; 32];
+    mixer.mix_into_interleaved(&mut stereo, 2, 44_100);
+    assert!(stereo.iter().all(|&s| (s - 0.5).abs() < 1e-4));
+}
