@@ -1,0 +1,10 @@
+[package]
+name = "embercrest-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+embercrest-core.workspace = true
+lewton.workspace = true
+serde.workspace = true

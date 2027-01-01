@@ -1,0 +1,37 @@
+take_num,weapon_id,weapon,take_name,start_sec,end_sec,duration_sec,pitch_pct,formant_st,lowshelf_140hz_db,parry_lpf_hz,slice_clang_morph_pct,clang_offset_ms
+1,1,Sword & Shield,Take 01 - Balanced Slice & Steel Clang,0.2000,0.9000,0.7000,+0.0%,+0.0 ST,+1.0 dB,Bypass,48%,68 ms
+2,1,Sword & Shield,Take 02 - Crisp Forward Saber Slice,1.3500,1.9700,0.6200,+5.0%,+1.2 ST,+0.0 dB,Bypass,30%,58 ms
+3,1,Sword & Shield,Take 03 - Shield Block Parry (LPF Damped),2.4200,3.0800,0.6600,-4.0%,-1.5 ST,+3.5 dB,1650 Hz,76%,38 ms
+4,1,Sword & Shield,Take 04 - Heavy Kite Shield Deflect (Deep LPF),3.5300,4.2500,0.7200,-8.0%,-2.5 ST,+4.5 dB,1250 Hz,82%,28 ms
+5,2,Greatsword,Take 01 - Heavy Cleave & Deep Steel Clang (-22%),5.1500,6.1100,0.9600,-22.0%,-3.5 ST,+7.0 dB,14000 Hz,52%,98 ms
+6,2,Greatsword,Take 02 - Wide Air Displacement Cleave,6.5600,7.4600,0.9000,-20.0%,-3.0 ST,+6.5 dB,16000 Hz,32%,105 ms
+7,2,Greatsword,Take 03 - Brutal Broadsword Impact Clash,7.9100,8.9300,1.0200,-24.0%,-4.2 ST,+8.0 dB,12000 Hz,74%,75 ms
+8,2,Greatsword,Take 04 - Greatsword Cross-Guard Parry,9.3800,10.2400,0.8600,-22.0%,-3.2 ST,+6.0 dB,2600 Hz,78%,42 ms
+9,3,Twin Curved Sabers,Take 01 - Crisp Saber Slice & Bright Clang (+18%),11.1400,11.6999,0.5600,+18.0%,+3.0 ST,-1.5 dB,Bypass,46%,48 ms
+10,3,Twin Curved Sabers,Take 02 - Twin Cross-Slice Double Hit (+18%),12.1499,12.7899,0.6400,+18.0%,+3.5 ST,-2.0 dB,Bypass,54%,42 ms
+11,3,Twin Curved Sabers,Take 03 - High-Velocity Scimitar Whip (+21%),13.2399,13.7399,0.5000,+21.0%,+4.0 ST,-2.5 dB,Bypass,28%,50 ms
+12,3,Twin Curved Sabers,Take 04 - Dual-Blade Scissor Parry,14.1899,14.7899,0.6000,+16.0%,+2.4 ST,-1.0 dB,4200 Hz,76%,28 ms
+13,4,Recurve Bow & Arrow,Take 01 - Loose & Broadhead Air Slice,15.6899,16.2299,0.5400,+14.0%,+3.2 ST,-1.0 dB,Bypass,30%,62 ms
+14,4,Recurve Bow & Arrow,Take 02 - Razor Fletching Whip-Cut,16.6799,17.1399,0.4600,+20.0%,+4.4 ST,-2.5 dB,Bypass,20%,55 ms
+15,4,Recurve Bow & Arrow,Take 03 - Steel Bodkin Armor Ricochet,17.5899,18.1899,0.6000,+16.0%,+2.8 ST,+0.0 dB,16000 Hz,72%,48 ms
+16,4,Recurve Bow & Arrow,Take 04 - Arrow Deflected by Shield (LPF),18.6399,19.1999,0.5600,+10.0%,+1.5 ST,+1.5 dB,2100 Hz,68%,38 ms
+17,5,Winged Mace,Take 01 - Flanged Swing & Golden Steel Bell,20.0999,20.8999,0.8000,-12.0%,-1.8 ST,+4.0 dB,16000 Hz,58%,74 ms
+18,5,Winged Mace,Take 02 - Radiant Overhead Arc Whoosh,21.3499,22.0699,0.7200,-8.0%,-0.8 ST,+3.0 dB,Bypass,36%,82 ms
+19,5,Winged Mace,Take 03 - Heavy Smite Metallic Chime,22.5199,23.4199,0.9000,-16.0%,-2.4 ST,+5.5 dB,15000 Hz,78%,60 ms
+20,5,Winged Mace,Take 04 - Mace Guard Block (Damped LPF),23.8699,24.5699,0.7000,-14.0%,-2.0 ST,+4.2 dB,2200 Hz,75%,36 ms
+21,6,Halberd / Polearm,Take 01 - Sweeping Polearm Slice & Iron Clang,25.4699,26.3899,0.9200,-15.0%,-2.6 ST,+4.8 dB,16000 Hz,50%,96 ms
+22,6,Halberd / Polearm,Take 02 - Long-Arc Executioner Chop,26.8399,27.8199,0.9800,-18.0%,-3.4 ST,+5.8 dB,14000 Hz,66%,88 ms
+23,6,Halberd / Polearm,Take 03 - Quick Pike-Tip Thrust & Ring,28.2699,28.9499,0.6800,-6.0%,-0.6 ST,+2.0 dB,Bypass,42%,58 ms
+24,6,Halberd / Polearm,Take 04 - Shaft & Axe-Head Hook Parry,29.3999,30.1999,0.8000,-14.0%,-2.2 ST,+4.0 dB,2400 Hz,76%,40 ms
+25,7,Crystal Magic Staff,Take 01 - Arcane Air Slice & Crystal Ring,31.0999,31.9399,0.8400,+10.0%,+2.6 ST,+0.0 dB,Bypass,54%,72 ms
+26,7,Crystal Magic Staff,Take 02 - Rapid Conduit Whip-Cast,32.3899,33.0899,0.7000,+15.0%,+3.8 ST,-1.5 dB,Bypass,34%,62 ms
+27,7,Crystal Magic Staff,Take 03 - Shatter-Chime Resonance Impact,33.5399,34.4999,0.9600,+8.0%,+2.0 ST,+1.5 dB,Bypass,78%,54 ms
+28,7,Crystal Magic Staff,Take 04 - Arcane Ward Deflect (LPF),34.9499,35.7299,0.7800,+6.0%,+1.2 ST,+2.0 dB,2800 Hz,70%,38 ms
+29,8,Rapier & Lute,Take 01 - Needle Whip-Slice & Fine Steel Zing,36.6299,37.1499,0.5200,+22.0%,+4.2 ST,-2.5 dB,Bypass,44%,42 ms
+30,8,Rapier & Lute,Take 02 - Blistering Lunge Air Cut (+26%),37.5999,38.0399,0.4400,+26.0%,+5.0 ST,-3.0 dB,Bypass,24%,44 ms
+31,8,Rapier & Lute,Take 03 - Flick-Riposte Thin Blade Clang,38.4899,39.0698,0.5800,+20.0%,+3.6 ST,-1.5 dB,Bypass,72%,32 ms
+32,8,Rapier & Lute,Take 04 - Duelist Bind & Counter-Parry,39.5198,40.0798,0.5600,+18.0%,+2.8 ST,-1.0 dB,3800 Hz,78%,26 ms
+33,9,Runed War-Hammer,Take 01 - Crushing Swing & Anvil Clang (-22%),40.9798,41.9998,1.0200,-22.0%,-4.0 ST,+8.5 dB,12000 Hz,58%,102 ms
+34,9,Runed War-Hammer,Take 02 - Colossal Seismic Slam (-28%),42.4498,43.5498,1.1000,-28.0%,-5.2 ST,+10.0 dB,9500 Hz,76%,92 ms
+35,9,Runed War-Hammer,Take 03 - Heavy Momentum Backswing Whoosh,43.9998,44.9398,0.9400,-24.0%,-4.2 ST,+8.0 dB,14000 Hz,34%,108 ms
+36,9,Runed War-Hammer,Take 04 - Iron Haft Heavy Block (Deep LPF),45.3898,46.2898,0.9000,-25.0%,-4.5 ST,+9.0 dB,1550 Hz,80%,40 ms

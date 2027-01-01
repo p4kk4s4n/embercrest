@@ -1,4 +1,4 @@
-name: Release Cross-Platform Binaries
+name: Release Cross-Platform Rust Binaries
 
 on:
   push:
@@ -24,63 +24,61 @@ jobs:
             os_label: Linux-x64
             archive: Embercrest-Linux-x64.tar.gz
           - runner: macos-latest
-            os_label: macOS-universal
-            archive: Embercrest-macOS-universal.zip
+            os_label: macOS-arm64
+            archive: Embercrest-macOS-arm64.zip
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Linux raylib dependencies
+      - name: Install Linux GUI/audio deps
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build \
-            libasound2-dev libx11-dev libxrandr-dev libxi-dev \
-            libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev \
-            libwayland-dev libxkbcommon-dev
+            libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev
 
-      - name: Configure & Build (Windows MSVC)
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests & build release (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cmake -B build
-          cmake --build build --config Release --target embercrest_audio_analyzer --parallel
-          if ((Test-Path "assets_dev/audio_reference.wav") -or (Test-Path "assets_dev/audio_reference.mp3") -or (Test-Path "assets_dev/audio_reference.ogg")) {
-            .\build\Release\embercrest_audio_analyzer.exe
-          }
-          cmake --build build --config Release --parallel
-          ctest --test-dir build -C Release --output-on-failure
+          cargo test --workspace --no-fail-fast
+          cargo build --release --bin embercrest
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item build/Release/embercrest.exe dist/
-          Copy-Item -Recurse -Force build/Release/assets dist/
+          Copy-Item target/release/embercrest.exe dist/
+          Copy-Item -Recurse -Force assets dist/
           Copy-Item version.json dist/
           Copy-Item README.md dist/
           Compress-Archive -Path dist/* -DestinationPath ${{ matrix.archive }} -Force
 
-      - name: Configure & Build (Linux GCC)
+      - name: Run tests & build release (Linux)
         if: runner.os == 'Linux'
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
+          cargo test --workspace --no-fail-fast
+          cargo build --release --bin embercrest
           mkdir -p dist
-          cp build/embercrest dist/
-          cp -r build/assets dist/
+          cp target/release/embercrest dist/
+          cp -r assets dist/
           cp version.json dist/
           cp README.md dist/
           tar -czf ${{ matrix.archive }} -C dist .
 
-      - name: Configure & Build (macOS Clang)
+      - name: Run tests & build release (macOS)
         if: runner.os == 'macOS'
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-          cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
+          cargo test --workspace --no-fail-fast
+          cargo build --release --bin embercrest
           mkdir -p dist
-          cp build/embercrest dist/
-          cp -r build/assets dist/
+          cp target/release/embercrest dist/
+          cp -r assets dist/
           cp version.json dist/
           cp README.md dist/
           cd dist && zip -r ../${{ matrix.archive }} .
