@@ -173,12 +173,12 @@ fn all_wgsl_shaders_pass_naga_validation() {
 #[test]
 fn rig_mesh_kits_have_valid_geometry() {
     let h = embercrest_render::rig_meshes::HumanoidPartMeshes::build();
-    assert!(h.head.is_valid() && h.head.triangle_count() > 100);
-    assert!(h.torso.is_valid() && h.cape.is_valid());
-    assert!(h.helm_visor.is_valid() && h.wizard_hat.is_valid());
-    assert!(h.weapon_blade.is_valid() && h.shield_crest.is_valid());
+    assert!(h.head.validate_geometry(1e-2) && h.head.triangle_count() > 100);
+    assert!(h.torso.validate_geometry(1e-2) && h.cape.validate_geometry(1e-2));
+    assert!(h.helm_visor.validate_geometry(1e-2) && h.wizard_hat.validate_geometry(1e-2));
+    assert!(h.weapon_blade.validate_geometry(1e-2) && h.shield_crest.validate_geometry(1e-2));
 
     let m = embercrest_render::rig_meshes::MountPartMeshes::build();
-    assert!(m.horse_torso.is_valid() && m.horse_head.is_valid());
-    assert!(m.drake_torso.is_valid() && m.drake_wing_membrane.is_valid());
+    assert!(m.horse_torso.validate_geometry(1e-2) && m.horse_head.validate_geometry(1e-2));
+    assert!(m.drake_torso.validate_geometry(1e-2) && m.drake_wing_membrane.validate_geometry(1e-2));
 }

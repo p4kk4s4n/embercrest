@@ -340,20 +340,20 @@ fn push_hero_rig<'a>(
         WeaponKind::WingedMace => &kit.weapon_mace,
         _ => &kit.weapon_blade,
     };
-    add(w_mesh, SocketId::RightHandWeapon.host_bone(), weap, 0.05);
+    add(w_mesh, SocketId::WeaponSocket.host_bone(), weap, 0.05);
 
     match st.offhand {
         OffhandKind::CrestShield => {
-            add(&kit.shield_crest, SocketId::LeftHandOffhand.host_bone(), cape, 0.0);
+            add(&kit.shield_crest, SocketId::OffhandSocket.host_bone(), cape, 0.0);
         }
         OffhandKind::RecurveBow => {
-            add(&kit.weapon_bow, SocketId::LeftHandOffhand.host_bone(), boot, 0.0);
+            add(&kit.weapon_bow, SocketId::OffhandSocket.host_bone(), boot, 0.0);
         }
         OffhandKind::RadiantOrb => {
-            add(&kit.orb_radiant, SocketId::LeftHandOffhand.host_bone(), trim, 0.8);
+            add(&kit.orb_radiant, SocketId::OffhandSocket.host_bone(), trim, 0.8);
         }
         OffhandKind::CurvedBladeOff | OffhandKind::SideRapier => {
-            add(&kit.weapon_blade, SocketId::LeftHandOffhand.host_bone(), weap, 0.05);
+            add(&kit.weapon_blade, SocketId::OffhandSocket.host_bone(), weap, 0.05);
         }
         OffhandKind::None => {}
     }
@@ -429,15 +429,15 @@ fn push_drake_rig<'a>(
         DrakeBoneId::Tail2,
         DrakeBoneId::Tail3,
         DrakeBoneId::Tail4,
-        DrakeBoneId::Tail5,
+        DrakeBoneId::FlameTip,
     ] {
         add(&kit.drake_tail, b, teal, 0.0);
     }
     for b in [
-        DrakeBoneId::WingL1,
-        DrakeBoneId::WingL2,
-        DrakeBoneId::WingR1,
-        DrakeBoneId::WingR2,
+        DrakeBoneId::WingShoulderL,
+        DrakeBoneId::WingElbowL,
+        DrakeBoneId::WingShoulderR,
+        DrakeBoneId::WingElbowR,
     ] {
         add(&kit.drake_wing_bone, b, teal, 0.0);
         add(&kit.drake_wing_membrane, b, wing, 0.12);
