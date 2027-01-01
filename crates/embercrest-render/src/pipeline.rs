@@ -124,6 +124,7 @@ pub struct ShaderPipeline {
     pub post_bind_group_layout: wgpu::BindGroupLayout,
 
     pub frame_bind_group: wgpu::BindGroup,
+    pub shadow_frame_bind_group: wgpu::BindGroup,
     pub sky_bind_group: wgpu::BindGroup,
     pub post_bind_group: wgpu::BindGroup,
 
@@ -499,9 +500,37 @@ impl ShaderPipeline {
             source: wgpu::ShaderSource::Wgsl(RIBBON_WGSL.into()),
         });
 
+        let shadow_frame_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("shadow_frame_bgl"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                }],
+            });
+        let shadow_frame_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("shadow_frame_bg"),
+            layout: &shadow_frame_bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: frame_buffer.as_entire_binding(),
+            }],
+        });
+
         let cel_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("cel_pl"),
             bind_group_layouts: &[&frame_bind_group_layout, &model_bind_group_layout],
+            push_constant_ranges: &[],
+        });
+        let shadow_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("shadow_pl"),
+            bind_group_layouts: &[&shadow_frame_bind_group_layout, &model_bind_group_layout],
             push_constant_ranges: &[],
         });
         let outline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -527,7 +556,7 @@ impl ShaderPipeline {
 
         let shadow_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("shadow_pipe"),
-            layout: Some(&cel_layout),
+            layout: Some(&shadow_layout),
             vertex: wgpu::VertexState {
                 module: &sh_sm,
                 entry_point: Some("vs_main"),
@@ -736,6 +765,7 @@ impl ShaderPipeline {
             sky_bind_group_layout,
             post_bind_group_layout,
             frame_bind_group,
+            shadow_frame_bind_group,
             sky_bind_group,
             post_bind_group,
             shadow_texture,

@@ -1195,7 +1195,7 @@ impl App {
                     occlusion_query_set: None,
                 });
                 sp.set_pipeline(&gpu.pipeline.shadow_pipeline);
-                sp.set_bind_group(0, &gpu.pipeline.frame_bind_group, &[]);
+                sp.set_bind_group(0, &gpu.pipeline.shadow_frame_bind_group, &[]);
                 for (i, cmd) in cmds.iter().take(draw_count).enumerate() {
                     let slot = &gpu.draw_pool[i];
                     let mbg = if cmd.use_grass_tex {
