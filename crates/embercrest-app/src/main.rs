@@ -469,14 +469,52 @@ fn collect_ribbon_verts(trail: &RibbonTrail, out: &mut Vec<RibbonGpuVertex>) {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+fn web_viewport_size() -> (u32, u32) {
+    let Some(win) = web_sys::window() else {
+        return (1280, 720);
+    };
+    let dpr = win.device_pixel_ratio().min(1.75).max(1.0);
+    let css_w = win
+        .inner_width()
+        .ok()
+        .and_then(|v| v.as_f64())
+        .unwrap_or(1280.0);
+    let css_h = win
+        .inner_height()
+        .ok()
+        .and_then(|v| v.as_f64())
+        .unwrap_or(720.0);
+    let w = (css_w * dpr).round().max(320.0) as u32;
+    let h = (css_h * dpr).round().max(240.0) as u32;
+    if let Some(canvas) = win
+        .document()
+        .and_then(|d| d.get_element_by_id("embercrest-canvas"))
+        .and_then(|e| {
+            use wasm_bindgen::JsCast;
+            e.dyn_into::<web_sys::HtmlCanvasElement>().ok()
+        })
+    {
+        if canvas.width() != w || canvas.height() != h {
+            canvas.set_width(w);
+            canvas.set_height(h);
+        }
+    }
+    (w, h)
+}
+
 async fn init_gpu_async(
     window: Arc<Window>,
     terrain_data: MeshData,
     tier: embercrest_core::config::GraphicsTier,
 ) -> GpuState {
-    let size = window.inner_size();
-    let w = size.width.max(1);
-    let h = size.height.max(1);
+    #[cfg(target_arch = "wasm32")]
+    let (w, h) = web_viewport_size();
+    #[cfg(not(target_arch = "wasm32"))]
+    let (w, h) = {
+        let size = window.inner_size();
+        (size.width.max(1), size.height.max(1))
+    };
 
     let backends = if cfg!(target_arch = "wasm32") {
         wgpu::Backends::GL | wgpu::Backends::BROWSER_WEBGPU
@@ -826,6 +864,16 @@ impl App {
             let Some(gpu) = gpu_ref.as_mut() else {
                 return;
             };
+            #[cfg(target_arch = "wasm32")]
+            {
+                let (vw, vh) = web_viewport_size();
+                if gpu.config.width != vw || gpu.config.height != vh {
+                    gpu.config.width = vw;
+                    gpu.config.height = vh;
+                    gpu.surface.configure(&gpu.device, &gpu.config);
+                    gpu.pipeline.resize(&gpu.device, (vw, vh));
+                }
+            }
             let w = gpu.config.width.max(1);
             let h = gpu.config.height.max(1);
             let aspect = w as f32 / h as f32;
@@ -1285,19 +1333,25 @@ impl ApplicationHandler for App {
         self.init_started = true;
 
         #[allow(unused_mut)]
-        let mut attrs = Window::default_attributes()
-            .with_title(APP_TITLE)
-            .with_inner_size(LogicalSize::new(1280.0, 720.0));
+        let mut attrs = Window::default_attributes().with_title(APP_TITLE);
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            attrs = attrs.with_inner_size(LogicalSize::new(1280.0, 720.0));
+        }
 
         #[cfg(target_arch = "wasm32")]
         {
             use wasm_bindgen::JsCast;
             use winit::platform::web::WindowAttributesExtWebSys;
+            let (vw, vh) = web_viewport_size();
             if let Some(canvas) = web_sys::window()
                 .and_then(|w| w.document())
                 .and_then(|d| d.get_element_by_id("embercrest-canvas"))
                 .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
             {
+                canvas.set_width(vw);
+                canvas.set_height(vh);
                 attrs = attrs.with_canvas(Some(canvas));
             }
         }
@@ -1344,8 +1398,12 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(new_size) => {
                 if let Some(gpu) = self.gpu.borrow_mut().as_mut() {
-                    let w = new_size.width.max(1);
-                    let h = new_size.height.max(1);
+                    #[cfg(target_arch = "wasm32")]
+                    let (w, h) = web_viewport_size();
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let (w, h) = (new_size.width.max(1), new_size.height.max(1));
+                    #[cfg(target_arch = "wasm32")]
+                    let _ = new_size;
                     gpu.config.width = w;
                     gpu.config.height = h;
                     gpu.surface.configure(&gpu.device, &gpu.config);
