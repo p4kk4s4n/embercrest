@@ -78,6 +78,7 @@ impl AudioOutputHandle {
         use wasm_bindgen::closure::Closure;
         use wasm_bindgen::JsCast;
 
+        // Start suspended and silent until the user clicks/taps `unlock()`.
         let Ok(ctx) = web_sys::AudioContext::new() else {
             return Self {
                 ctx: None,
@@ -85,6 +86,7 @@ impl AudioOutputHandle {
                 _callback: None,
             };
         };
+        let _ = ctx.suspend();
         let sample_rate = ctx.sample_rate() as u32;
         let Ok(node) = ctx.create_script_processor_with_buffer_size_and_number_of_input_channels_and_number_of_output_channels(1024, 0, 1) else {
             return Self {
@@ -98,7 +100,11 @@ impl AudioOutputHandle {
             if let Ok(out_buf) = ev.output_buffer() {
                 let len = out_buf.length() as usize;
                 mono_buf.resize(len, 0.0);
-                mixer.mix_into_interleaved(&mut mono_buf, 1, sample_rate);
+                if mixer.is_unlocked() {
+                    mixer.mix_into_interleaved(&mut mono_buf, 1, sample_rate);
+                } else {
+                    mono_buf.fill(0.0);
+                }
                 let _ = out_buf.copy_to_channel(&mono_buf, 0);
             }
         }) as Box<dyn FnMut(web_sys::AudioProcessingEvent)>);

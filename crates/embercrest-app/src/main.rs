@@ -470,6 +470,30 @@ fn collect_ribbon_verts(trail: &RibbonTrail, out: &mut Vec<RibbonGpuVertex>) {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn web_show_error(msg: &str) {
+    if let Some(el) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("error-banner"))
+    {
+        let _ = el.set_attribute(
+            "style",
+            "display:block;position:fixed;inset:12px;top:auto;z-index:40;\
+             background:rgba(40,14,18,0.95);border:1px solid #ff7b72;\
+             border-radius:10px;padding:12px 16px;color:#ffd8d4;\
+             font-family:monospace;font-size:12px;white-space:pre-wrap;\
+             max-height:48vh;overflow:auto;",
+        );
+        let prev = el.text_content().unwrap_or_default();
+        let next = if prev.is_empty() {
+            format!("[Embercrest]\n{msg}")
+        } else {
+            format!("{prev}\n{msg}")
+        };
+        el.set_text_content(Some(&next));
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 fn web_viewport_size() -> (u32, u32) {
     let Some(win) = web_sys::window() else {
         return (1280, 720);
@@ -554,6 +578,11 @@ async fn init_gpu_async(
         )
         .await
         .expect("Failed to create wgpu device");
+
+    #[cfg(target_arch = "wasm32")]
+    device.on_uncaptured_error(Box::new(|err| {
+        web_show_error(&format!("wgpu error: {err}"));
+    }));
 
     let caps = surface.get_capabilities(&adapter);
     let format = caps
@@ -1547,6 +1576,11 @@ fn main() {
     #[cfg(target_arch = "wasm32")]
     {
         console_error_panic_hook::set_once();
+        let prev_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            web_show_error(&format!("PANIC: {info}"));
+            prev_hook(info);
+        }));
         let event_loop = EventLoop::new().expect("Failed to create EventLoop");
         event_loop.set_control_flow(ControlFlow::Poll);
         use winit::platform::web::EventLoopExtWebSys;
