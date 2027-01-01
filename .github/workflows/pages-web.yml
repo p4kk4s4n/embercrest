@@ -1,4 +1,4 @@
-name: Deploy WebGL2 to GitHub Pages
+name: Deploy Rust WebAssembly to GitHub Pages
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-and-deploy-web:
-    name: Build & Deploy Emscripten WebGL2
+    name: Build & Deploy Rust WebAssembly (Trunk)
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -25,23 +25,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Emscripten SDK
-        uses: mymindstorm/setup-emsdk@v14
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
         with:
-          version: '3.1.74'
+          toolchain: "1.101.0"
+          targets: wasm32-unknown-unknown
 
-      - name: Configure & Build WebGL2 (Release)
-        run: |
-          emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release -DPLATFORM=Web
-          cmake --build build-web --parallel
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
 
-      - name: Stage GitHub Pages bundle
+      - name: Install Trunk
+        uses: jetli/trunk-action@v0.4.0
+
+      - name: Build WebAssembly bundle (Release)
+        run: trunk build --release
+
+      - name: Stamp version.json & .nojekyll
         run: |
-          mkdir -p dist-web
-          cp build-web/embercrest.html dist-web/index.html
-          cp build-web/embercrest.js dist-web/
-          cp build-web/embercrest.wasm dist-web/
-          if [ -f build-web/embercrest.data ]; then cp build-web/embercrest.data dist-web/; fi
           printf '{"version":"1.1.1","releasedAt":"%s","commit":"%s","repo":"%s"}\n' \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_SHA::7}" "${GITHUB_REPOSITORY}" > dist-web/version.json
           touch dist-web/.nojekyll

@@ -48,6 +48,14 @@ jobs:
         if: success() || failure()
         run: cargo check --workspace --target wasm32-unknown-unknown --keep-going
 
+      - name: Install Trunk (Linux)
+        if: success() && runner.os == 'Linux'
+        uses: jetli/trunk-action@v0.4.0
+
+      - name: Build Trunk WebAssembly bundle (Linux)
+        if: success() && runner.os == 'Linux'
+        run: trunk build --release
+
       - name: Build release binary
         if: success()
         run: cargo build --release --bin embercrest

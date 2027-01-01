@@ -137,3 +137,24 @@ fn software_mixer_mixes_buses_and_respects_mute() {
     mixer.mix_mono(&mut out);
     assert!(out.iter().all(|&s| s == 0.0));
 }
+
+#[test]
+fn storage_roundtrip_desktop() {
+    let tmp = std::env::temp_dir().join("embercrest_phase7_test_save.json");
+    let path = tmp.to_string_lossy().to_string();
+    let payload = r#"{"version":"1.1.1","gold":420}"#;
+    embercrest_app::storage::save_string(&path, payload).expect("save_string");
+    let loaded = embercrest_app::storage::load_string(&path).expect("load_string");
+    assert_eq!(loaded, payload);
+    let _ = std::fs::remove_file(&tmp);
+}
+
+#[test]
+fn web_balanced_tier_is_valid_for_wasm() {
+    let cfg = embercrest_core::config::get_quality_config(
+        embercrest_core::config::GraphicsTier::MobileWebBalanced,
+    );
+    assert_eq!(cfg.shadow_resolution, 1024);
+    assert!(cfg.fxaa_enabled);
+    assert!(cfg.draw_distance >= 200.0);
+}
